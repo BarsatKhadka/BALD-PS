@@ -1,0 +1,41 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c \"import json;d=json.load\\(open\\('_data.json'\\)\\);open\\('_min.json','w'\\).write\\(json.dumps\\(d,separators=\\(',',':'\\)\\)\\)\")",
+      "Bash(python -c \"print\\(len\\(open\\('_min.json'\\).read\\(\\)\\),'chars'\\)\")",
+      "Bash(python -c ' *)",
+      "Bash(rm _export.py _data.json _min.json)",
+      "Bash(python -c \"import openai; print\\('openai', openai.__version__\\)\")",
+      "Bash(python _export_live.py)",
+      "Bash(python tests/test_pipeline.py)",
+      "Bash(rm _export_live.py _live.json)",
+      "Bash(start \"\" \"web\\\\index.html\")",
+      "Bash(python -c \"import ast; print\\('has get_source_segment:', hasattr\\(ast,'get_source_segment'\\)\\)\")",
+      "Bash(python demo.py find_max_index)",
+      "Bash(python demo.py second_largest)",
+      "Bash(python eval/run_eval.py)",
+      "Bash(python -c \"import ast; ast.parse\\(open\\('baldps/llm.py'\\).read\\(\\)\\); print\\('llm.py parses ok'\\)\")",
+      "Bash(python -c \"import ast; [ast.parse\\(open\\(f\\).read\\(\\)\\) for f in ['baldps/llm.py','baldps/pipeline.py']]; print\\('parse ok'\\)\")",
+      "Bash(rm _web.json _capture.json)",
+      "WebSearch",
+      "WebFetch(domain:agra.informatik.uni-bremen.de)",
+      "WebFetch(domain:arxiv.org)",
+      "Bash(python -c \"import ast; [ast.parse\\(open\\(f\\).read\\(\\)\\) for f in ['baldps/llm.py','baldps/pipeline.py','eval/run_eval.py']]; print\\('parse ok'\\)\")",
+      "Bash(python -u -c ' *)",
+      "Bash(command -v pdflatex)",
+      "Read(//c/Users/barsa/AppData/Local/Programs/MiKTeX/miktex/bin/x64/**)",
+      "Bash(pdflatex -interaction=nonstopmode -halt-on-error paper.tex)",
+      "Bash(pdflatex -interaction=nonstopmode paper.tex)",
+      "Bash(pdfinfo paper.pdf)",
+      "Bash(start \"\" \"paper.pdf\")",
+      "Bash(sed -n '1130,1145p' paper.tex)",
+      "Bash(sed -n '690,705p' paper.tex)",
+      "Bash(sed -n '245,255p' paper.tex)",
+      "Bash(grep -E \"Output written|Warning.*undefined|Error|Overfull \\\\\\\\\\\\\\\\hbox\")",
+      "Bash(python *)",
+      "Bash(echo \"exit=$?\")",
+      "PowerShell(Get-Item *)",
+      "Bash(tasklist /FI \"IMAGENAME eq python.exe\")"
+    ]
+  }
+}

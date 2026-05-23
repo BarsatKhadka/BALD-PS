@@ -1,0 +1,222 @@
+\relax 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introduction}{1}{section.1}\protected@file@percent }
+\newlabel{sec:intro}{{1}{1}{Introduction}{section.1}{}}
+\newlabel{sec:intro@cref}{{[section][1][]1}{[1][1][]1}{}{}{}}
+\citation{specmind}
+\citation{bald}
+\@writefile{toc}{\contentsline {paragraph}{Headline empirical result.}{2}{Item.3}\protected@file@percent }
+\citation{mathur-mutation}
+\citation{demillo}
+\citation{demillo}
+\citation{date-llm-mut}
+\citation{mutdafny}
+\citation{daikon}
+\citation{quickspec}
+\citation{autospec}
+\citation{fun2spec}
+\citation{specgen}
+\citation{formalbench}
+\citation{specmind}
+\citation{ourcode}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces \textbf  {Architecture.} Four colour groups, read along the arrows: sampling (\textcolor {ourblue}{blue}), factored active learning (\textcolor {ouramber}{amber}), synthesis (\textcolor {ourgreen}{green}), and local validation (\textcolor {ourpurple}{purple}). The developer (oracle) is consulted only during the BALD loop and the audit; every other stage is automatic.}}{3}{figure.caption.1}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig:overview}{{1}{3}{\textbf {Architecture.} Four colour groups, read along the arrows: sampling (\textcolor {ourblue}{blue}), factored active learning (\textcolor {ouramber}{amber}), synthesis (\textcolor {ourgreen}{green}), and local validation (\textcolor {ourpurple}{purple}). The developer (oracle) is consulted only during the BALD loop and the audit; every other stage is automatic}{figure.caption.1}{}}
+\newlabel{fig:overview@cref}{{[figure][1][]1}{[1][2][]3}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Background}{3}{section.2}\protected@file@percent }
+\newlabel{sec:background}{{2}{3}{Background}{section.2}{}}
+\newlabel{sec:background@cref}{{[section][2][]2}{[1][2][]3}{}{}{}}
+\@writefile{toc}{\contentsline {paragraph}{Active learning by disagreement.}{3}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Mutation testing.}{3}{equation.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Specification inference.}{3}{equation.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {3}Specifications as Predicate Pairs}{3}{section.3}\protected@file@percent }
+\newlabel{sec:setup}{{3}{3}{Specifications as Predicate Pairs}{section.3}{}}
+\newlabel{sec:setup@cref}{{[section][3][]3}{[1][3][]3}{}{}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces \textbf  {The factored hypothesis space.} Five agents sample five diagonal-ish cells $\{(r_i, e_i)\}_{i=1}^{5} \subset \mathcal  {H}_s$. The correct specification may be an \emph  {off-diagonal} cell (highlighted \textcolor {ourgreen}{green}): one agent's precondition paired with a different agent's postcondition. Pure selection can only return one of the diagonal $\textcolor {ourblue}{\bullet }$ cells; synthesis recombines the surviving fragments and reaches any cell of $\mathcal  {H}$. \Cref  {thm:syn-power} formalises the strict expressive-power gap.}}{4}{figure.caption.2}\protected@file@percent }
+\newlabel{fig:Hspace}{{2}{4}{\textbf {The factored hypothesis space.} Five agents sample five diagonal-ish cells $\{(r_i, e_i)\}_{i=1}^{5} \subset \Hspace _s$. The correct specification may be an \emph {off-diagonal} cell (highlighted \textcolor {ourgreen}{green}): one agent's precondition paired with a different agent's postcondition. Pure selection can only return one of the diagonal $\textcolor {ourblue}{\bullet }$ cells; synthesis recombines the surviving fragments and reaches any cell of $\Hspace $. \Cref {thm:syn-power} formalises the strict expressive-power gap}{figure.caption.2}{}}
+\newlabel{fig:Hspace@cref}{{[figure][2][]2}{[1][4][]4}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {4}The Factored Hypothesis Space}{4}{section.4}\protected@file@percent }
+\newlabel{sec:factored}{{4}{4}{The Factored Hypothesis Space}{section.4}{}}
+\newlabel{sec:factored@cref}{{[section][4][]4}{[1][4][]4}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Dual-purpose queries}{5}{subsection.4.1}\protected@file@percent }
+\newlabel{sec:dual}{{4.1}{5}{Dual-purpose queries}{subsection.4.1}{}}
+\newlabel{sec:dual@cref}{{[subsection][1][4]4.1}{[1][4][]5}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Active Learning over Factored Posteriors}{5}{section.5}\protected@file@percent }
+\newlabel{sec:bald}{{5}{5}{Active Learning over Factored Posteriors}{section.5}{}}
+\newlabel{sec:bald@cref}{{[section][5][]5}{[1][5][]5}{}{}{}}
+\newlabel{eq:bald-score}{{9}{5}{Active Learning over Factored Posteriors}{equation.9}{}}
+\newlabel{eq:bald-score@cref}{{[equation][9][]9}{[1][5][]5}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {6}Synthesis Beyond Elimination}{5}{section.6}\protected@file@percent }
+\newlabel{sec:synthesis}{{6}{5}{Synthesis Beyond Elimination}{section.6}{}}
+\newlabel{sec:synthesis@cref}{{[section][6][]6}{[1][5][]5}{}{}{}}
+\@writefile{toc}{\contentsline {paragraph}{Selection.}{5}{section.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Synthesis.}{5}{section.6}\protected@file@percent }
+\citation{mathur-mutation}
+\@writefile{loa}{\contentsline {algorithm}{\numberline {1}{\ignorespaces Factored BALD elicitation with interviewer audit and synthesis}}{6}{algorithm.1}\protected@file@percent }
+\newlabel{alg:bald}{{1}{6}{Factored BALD elicitation with interviewer audit and synthesis}{algorithm.1}{}}
+\newlabel{alg:bald@cref}{{[algorithm][1][]1}{[1][5][]6}{}{}{}}
+\@writefile{toc}{\contentsline {paragraph}{LLM re-synthesis.}{6}{equation.10}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {7}Symmetric Mutation-Equivalence Validation}{6}{section.7}\protected@file@percent }
+\newlabel{sec:validation}{{7}{6}{Symmetric Mutation-Equivalence Validation}{section.7}{}}
+\newlabel{sec:validation@cref}{{[section][7][]7}{[1][6][]6}{}{}{}}
+\newlabel{def:mut}{{1}{6}{Mutation operators}{theorem.1}{}}
+\newlabel{def:mut@cref}{{[theorem][1][]1}{[1][6][]6}{}{}{}}
+\newlabel{def:equiv}{{2}{6}{Equivalent mutants}{theorem.2}{}}
+\newlabel{def:equiv@cref}{{[theorem][2][]2}{[1][6][]6}{}{}{}}
+\newlabel{def:kill}{{3}{6}{Spec-mutation kill rate}{theorem.3}{}}
+\newlabel{def:kill@cref}{{[theorem][3][]3}{[1][6][]6}{}{}{}}
+\citation{mutdafny}
+\citation{date-llm-mut}
+\citation{mutdafny}
+\citation{date-llm-mut}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces \textbf  {Symmetric mutation-equivalence tightness.} Prior work \cite  {mutdafny,date-llm-mut} mutates only the code (the \textcolor {ouramber}{amber} direction) and checks that the specification flags the mutants. Symmetric tightness adds the \textcolor {ourred}{red} direction: mutate the \emph  {specification} and check that the implementations refute it. A vacuously permissive spec passes the amber direction trivially -- it accepts every impl mutant's output -- but fails red ($\kappa _S = 0$), so the harmonic mean $\tau $ is zero. \Cref  {thm:tightness} formalises this dominance.}}{7}{figure.caption.3}\protected@file@percent }
+\newlabel{fig:tightness}{{3}{7}{\textbf {Symmetric mutation-equivalence tightness.} Prior work \cite {mutdafny,date-llm-mut} mutates only the code (the \textcolor {ouramber}{amber} direction) and checks that the specification flags the mutants. Symmetric tightness adds the \textcolor {ourred}{red} direction: mutate the \emph {specification} and check that the implementations refute it. A vacuously permissive spec passes the amber direction trivially -- it accepts every impl mutant's output -- but fails red ($\kappa _S = 0$), so the harmonic mean $\tau $ is zero. \Cref {thm:tightness} formalises this dominance}{figure.caption.3}{}}
+\newlabel{fig:tightness@cref}{{[figure][3][]3}{[1][7][]7}{}{}{}}
+\newlabel{def:catch}{{4}{7}{Impl-mutation catch rate}{theorem.4}{}}
+\newlabel{def:catch@cref}{{[theorem][4][]4}{[1][7][]7}{}{}{}}
+\newlabel{def:tightness}{{5}{7}{Symmetric tightness}{theorem.5}{}}
+\newlabel{def:tightness@cref}{{[theorem][5][]5}{[1][7][]7}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {8}Theoretical Results}{7}{section.8}\protected@file@percent }
+\newlabel{sec:theory}{{8}{7}{Theoretical Results}{section.8}{}}
+\newlabel{sec:theory@cref}{{[section][8][]8}{[1][7][]7}{}{}{}}
+\newlabel{thm:info-decomp}{{6}{7}{Dual-purpose information decomposition}{theorem.6}{}}
+\newlabel{thm:info-decomp@cref}{{[theorem][6][]6}{[1][7][]7}{}{}{}}
+\newlabel{eq:decomp}{{15}{8}{Dual-purpose information decomposition}{equation.15}{}}
+\newlabel{eq:decomp@cref}{{[equation][15][]15}{[1][7][]8}{}{}{}}
+\newlabel{cor:score}{{7}{8}{}{theorem.7}{}}
+\newlabel{cor:score@cref}{{[theorem][7][]7}{[1][8][]8}{}{}{}}
+\newlabel{thm:syn-power}{{8}{8}{Synthesis expressive power}{theorem.8}{}}
+\newlabel{thm:syn-power@cref}{{[theorem][8][]8}{[1][8][]8}{}{}{}}
+\newlabel{thm:tightness}{{9}{8}{Symmetric tightness dominates ensemble agreement}{theorem.9}{}}
+\newlabel{thm:tightness@cref}{{[theorem][9][]9}{[1][8][]8}{}{}{}}
+\citation{mutdafny}
+\citation{date-llm-mut}
+\citation{specmind}
+\@writefile{toc}{\contentsline {subsection}{\numberline {8.1}Convergence}{9}{subsection.8.1}\protected@file@percent }
+\newlabel{sec:convergence}{{8.1}{9}{Convergence}{subsection.8.1}{}}
+\newlabel{sec:convergence@cref}{{[subsection][1][8]8.1}{[1][9][]9}{}{}{}}
+\newlabel{prop:converge}{{10}{9}{Bounded query count under separable contested axes}{theorem.10}{}}
+\newlabel{prop:converge@cref}{{[theorem][10][]10}{[1][9][]9}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {9}Experimental Setup}{9}{section.9}\protected@file@percent }
+\newlabel{sec:exp}{{9}{9}{Experimental Setup}{section.9}{}}
+\newlabel{sec:exp@cref}{{[section][9][]9}{[1][9][]9}{}{}{}}
+\@writefile{toc}{\contentsline {paragraph}{Benchmark.}{9}{section.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Metrics.}{9}{section.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Baselines.}{9}{section.9}\protected@file@percent }
+\citation{specmind}
+\citation{specmind}
+\citation{specmind}
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces \textbf  {Controlled benchmark (mock).} Synthesis is exact and locally tight on every task. Random query strategy is averaged over 20 seeds with mean$\,\pm \,$std. ``Rescued'' indicates synthesis succeeds where elimination has no correct survivor.}}{10}{table.caption.4}\protected@file@percent }
+\newlabel{tab:mock}{{1}{10}{\textbf {Controlled benchmark (mock).} Synthesis is exact and locally tight on every task. Random query strategy is averaged over 20 seeds with mean$\,\pm \,$std. ``Rescued'' indicates synthesis succeeds where elimination has no correct survivor}{table.caption.4}{}}
+\newlabel{tab:mock@cref}{{[table][1][]1}{[1][10][]10}{}{}{}}
+\@writefile{toc}{\contentsline {paragraph}{Ablations.}{10}{section.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Statistics.}{10}{section.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Reproducibility.}{10}{section.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {10}Results}{10}{section.10}\protected@file@percent }
+\newlabel{sec:results}{{10}{10}{Results}{section.10}{}}
+\newlabel{sec:results@cref}{{[section][10][]10}{[1][10][]10}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {10.1}Controlled benchmark}{10}{subsection.10.1}\protected@file@percent }
+\newlabel{sec:results-mock}{{10.1}{10}{Controlled benchmark}{subsection.10.1}{}}
+\newlabel{sec:results-mock@cref}{{[subsection][1][10]10.1}{[1][10][]10}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {10.2}Live \texttt  {gpt-4o} benchmark}{10}{subsection.10.2}\protected@file@percent }
+\newlabel{sec:results-live}{{10.2}{10}{Live \texttt {gpt-4o} benchmark}{subsection.10.2}{}}
+\newlabel{sec:results-live@cref}{{[subsection][2][10]10.2}{[1][10][]10}{}{}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces \textbf  {Live benchmark (\texttt  {gpt-4o}, 17 tasks).} Wilson 95\% confidence intervals on binary correctness. ``$q$'' is the average oracle-query budget. The closest published interactive competitor (SpecMind-style \cite  {specmind}) is granted a $1.4{\times }$ query budget relative to ours; synthesis nevertheless wins on every axis simultaneously --- $\mathbf  {2{\times }}$ binary, $\mathbf  {+31.4}$\,pp graded, $\mathbf  {-28\%}$ queries.}}{11}{table.caption.5}\protected@file@percent }
+\newlabel{tab:live-summary}{{2}{11}{\textbf {Live benchmark (\texttt {gpt-4o}, 17 tasks).} Wilson 95\% confidence intervals on binary correctness. ``$q$'' is the average oracle-query budget. The closest published interactive competitor (SpecMind-style \cite {specmind}) is granted a $1.4{\times }$ query budget relative to ours; synthesis nevertheless wins on every axis simultaneously --- $\mathbf {2{\times }}$ binary, $\mathbf {+31.4}$\,pp graded, $\mathbf {-28\%}$ queries}{table.caption.5}{}}
+\newlabel{tab:live-summary@cref}{{[table][2][]2}{[1][10][]11}{}{}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces \textbf  {Live binary correctness with Wilson 95\,\% CIs} ($n = 17$ tasks). Whiskers are the Wilson score intervals; numeric labels are the point estimates. The intervals overlap at the tails --- at $n = 17$ a 3-task absolute difference does not separate two proportions at $\alpha = 0.05$ marginally --- so the empirical comparison relies on \emph  {paired} per-task tests (\Cref  {tab:paired}). On the synthesis-vs-no-loop pair (6 paired wins, 0 losses, 11 ties), exact McNemar gives $p = 0.031$. The other contrasts are direction-consistent but underpowered at this sample size.}}{11}{figure.caption.6}\protected@file@percent }
+\newlabel{fig:bars}{{4}{11}{\textbf {Live binary correctness with Wilson 95\,\% CIs} ($n = 17$ tasks). Whiskers are the Wilson score intervals; numeric labels are the point estimates. The intervals overlap at the tails --- at $n = 17$ a 3-task absolute difference does not separate two proportions at $\alpha = 0.05$ marginally --- so the empirical comparison relies on \emph {paired} per-task tests (\Cref {tab:paired}). On the synthesis-vs-no-loop pair (6 paired wins, 0 losses, 11 ties), exact McNemar gives $p = 0.031$. The other contrasts are direction-consistent but underpowered at this sample size}{figure.caption.6}{}}
+\newlabel{fig:bars@cref}{{[figure][4][]4}{[1][10][]11}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {10.3}Ablation}{11}{subsection.10.3}\protected@file@percent }
+\newlabel{sec:ablation}{{10.3}{11}{Ablation}{subsection.10.3}{}}
+\newlabel{sec:ablation@cref}{{[subsection][3][10]10.3}{[1][10][]11}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {10.4}Pareto: correctness vs.\ query budget}{11}{subsection.10.4}\protected@file@percent }
+\newlabel{sec:pareto}{{10.4}{11}{Pareto: correctness vs.\ query budget}{subsection.10.4}{}}
+\newlabel{sec:pareto@cref}{{[subsection][4][10]10.4}{[1][11][]11}{}{}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces \textbf  {Paired McNemar two-sided exact tests.} A-only = tasks where method A is correct and B is not; B-only = the reverse; ``ties'' = both correct or both wrong. The synthesis-vs-no-loop contrast is significant at $\alpha = 0.05$. The synthesis-vs-selection contrast is direction-consistent (two paired wins for synthesis, none for selection) but underpowered at $n = 17$.}}{12}{table.caption.7}\protected@file@percent }
+\newlabel{tab:paired}{{3}{12}{\textbf {Paired McNemar two-sided exact tests.} A-only = tasks where method A is correct and B is not; B-only = the reverse; ``ties'' = both correct or both wrong. The synthesis-vs-no-loop contrast is significant at $\alpha = 0.05$. The synthesis-vs-selection contrast is direction-consistent (two paired wins for synthesis, none for selection) but underpowered at $n = 17$}{table.caption.7}{}}
+\newlabel{tab:paired@cref}{{[table][3][]3}{[1][10][]12}{}{}{}}
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces \textbf  {Ablation grid on the live benchmark.}}}{12}{table.caption.8}\protected@file@percent }
+\newlabel{tab:ablation}{{4}{12}{\textbf {Ablation grid on the live benchmark.}}{table.caption.8}{}}
+\newlabel{tab:ablation@cref}{{[table][4][]4}{[1][11][]12}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {10.5}Tightness diagnostic}{12}{subsection.10.5}\protected@file@percent }
+\newlabel{sec:tightness-results}{{10.5}{12}{Tightness diagnostic}{subsection.10.5}{}}
+\newlabel{sec:tightness-results@cref}{{[subsection][5][10]10.5}{[1][11][]12}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {11}Case Studies}{12}{section.11}\protected@file@percent }
+\newlabel{sec:case-studies}{{11}{12}{Case Studies}{section.11}{}}
+\newlabel{sec:case-studies@cref}{{[section][11][]11}{[1][12][]12}{}{}{}}
+\@writefile{toc}{\contentsline {paragraph}{Case A: \texttt  {second\_largest} --- synthesis recovers an off-diagonal cell.}{12}{section.11}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Case B: \texttt  {count\_distinct} (live) --- interviewer recovers a unanimous-wrong reading.}{12}{section.11}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces \textbf  {Pareto frontier} on the controlled benchmark. At $B = 0$ (zero queries) synthesis already lifts both metrics above the no-loop baseline through the agent-consensus reading. The sharp elbow at $B = 2$ matches \Cref  {prop:converge}: every contested axis costs one query, and the mean contested-axis count on the benchmark is 1.57.}}{13}{figure.caption.9}\protected@file@percent }
+\newlabel{fig:pareto}{{5}{13}{\textbf {Pareto frontier} on the controlled benchmark. At $B = 0$ (zero queries) synthesis already lifts both metrics above the no-loop baseline through the agent-consensus reading. The sharp elbow at $B = 2$ matches \Cref {prop:converge}: every contested axis costs one query, and the mean contested-axis count on the benchmark is 1.57}{figure.caption.9}{}}
+\newlabel{fig:pareto@cref}{{[figure][5][]5}{[1][11][]13}{}{}{}}
+\@writefile{toc}{\contentsline {paragraph}{Case C: \texttt  {find\_max\_index} --- tightness diagnoses a correct-but-loose spec.}{13}{section.11}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {12}Discussion and Limitations}{13}{section.12}\protected@file@percent }
+\newlabel{sec:limit}{{12}{13}{Discussion and Limitations}{section.12}{}}
+\newlabel{sec:limit@cref}{{[section][12][]12}{[1][13][]13}{}{}{}}
+\@writefile{toc}{\contentsline {paragraph}{Statistical power.}{13}{section.12}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Single-seed live sampling.}{13}{section.12}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Two axes only.}{13}{section.12}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Simulated oracle.}{13}{section.12}\protected@file@percent }
+\citation{mathur-mutation}
+\citation{bald}
+\citation{gbald}
+\citation{pobald}
+\citation{prefelicit}
+\citation{daikon}
+\citation{quickspec}
+\citation{autospec}
+\citation{fun2spec}
+\citation{specgen}
+\citation{formalbench}
+\citation{specmind}
+\citation{date-llm-mut}
+\citation{mutdafny}
+\citation{prose}
+\citation{flashfill}
+\citation{cegar}
+\@writefile{toc}{\contentsline {paragraph}{Recombination ceiling.}{14}{section.12}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Mutation operator coverage.}{14}{section.12}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {13}Related Work}{14}{section.13}\protected@file@percent }
+\newlabel{sec:related}{{13}{14}{Related Work}{section.13}{}}
+\newlabel{sec:related@cref}{{[section][13][]13}{[1][14][]14}{}{}{}}
+\@writefile{toc}{\contentsline {paragraph}{Active learning.}{14}{section.13}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Specification inference, classical.}{14}{section.13}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Specification inference with LLMs.}{14}{section.13}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Mutation testing of LLM artefacts.}{14}{section.13}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Interactive program synthesis.}{14}{section.13}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {14}Conclusion}{14}{section.14}\protected@file@percent }
+\newlabel{sec:conclusion}{{14}{14}{Conclusion}{section.14}{}}
+\newlabel{sec:conclusion@cref}{{[section][14][]14}{[1][14][]14}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {A}AST-level fragment surgery and mutation}{15}{appendix.A}\protected@file@percent }
+\newlabel{app:ast}{{A}{15}{AST-level fragment surgery and mutation}{appendix.A}{}}
+\newlabel{app:ast@cref}{{[section][1][]A}{[1][15][]15}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {B}Implementation details}{15}{appendix.B}\protected@file@percent }
+\newlabel{app:impl}{{B}{15}{Implementation details}{appendix.B}{}}
+\newlabel{app:impl@cref}{{[section][2][]B}{[1][15][]15}{}{}{}}
+\@writefile{toc}{\contentsline {paragraph}{Sandbox.}{15}{appendix.B}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Structural probe generator.}{15}{appendix.B}\protected@file@percent }
+\@writefile{toc}{\contentsline {paragraph}{Caching.}{15}{appendix.B}\protected@file@percent }
+\bibcite{bald}{1}
+\bibcite{gbald}{2}
+\bibcite{pobald}{3}
+\bibcite{prefelicit}{4}
+\bibcite{daikon}{5}
+\bibcite{quickspec}{6}
+\bibcite{specmind}{7}
+\bibcite{autospec}{8}
+\bibcite{fun2spec}{9}
+\bibcite{specgen}{10}
+\bibcite{formalbench}{11}
+\bibcite{date-llm-mut}{12}
+\bibcite{mutdafny}{13}
+\bibcite{mathur-mutation}{14}
+\bibcite{demillo}{15}
+\bibcite{prose}{16}
+\bibcite{flashfill}{17}
+\bibcite{cegar}{18}
+\bibcite{ourcode}{19}
+\@writefile{toc}{\contentsline {paragraph}{Self-debug retry.}{16}{appendix.B}\protected@file@percent }
+\gdef \@abspage@last{16}

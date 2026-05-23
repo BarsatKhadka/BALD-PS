@@ -1,0 +1,4 @@
+# Core pipeline + offline (mock) evaluation: standard library only, no install.
+#
+# Only needed for the live OpenAI backend (--backend openai):
+openai>=1.0.0

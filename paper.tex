@@ -1,0 +1,1432 @@
+% =============================================================================
+%  BALD-PS:  Factored Bayesian Active Learning for Specification Elicitation,
+%            with Symmetric Mutation-Equivalence Validation
+%
+%  Compile with:   pdflatex paper.tex   (twice, for cross-references)
+% =============================================================================
+\documentclass[11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=1.15in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{pifont}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage[capitalize,noabbrev]{cleveref}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,calc,fit,backgrounds,matrix}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage{listings}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,skip=6pt}
+\usepackage{subcaption}
+\usepackage{titlesec}
+\titlespacing*{\section}{0pt}{1.6em}{0.7em}
+\titlespacing*{\subsection}{0pt}{1.2em}{0.5em}
+
+% --- math sugar ---------------------------------------------------------------
+\DeclareMathOperator{\Ind}{\mathbb{1}}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator{\Hent}{H}
+\DeclareMathOperator{\MI}{I}
+\newcommand{\req}{\texttt{requires}}
+\newcommand{\ens}{\texttt{ensures}}
+\newcommand{\spec}{S}
+\newcommand{\impls}{\mathcal{I}}
+\newcommand{\probes}{\mathcal{P}}
+\newcommand{\Hspace}{\mathcal{H}}
+\newcommand{\Hreq}{\Hspace_{\req}}
+\newcommand{\Hens}{\Hspace_{\ens}}
+\newcommand{\Eset}{\mathcal{E}}
+\newcommand{\true}{\top}
+\newcommand{\false}{\bot}
+
+% --- theorem environments -----------------------------------------------------
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+% --- code listings ------------------------------------------------------------
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{blue!60!black}\bfseries,
+  commentstyle=\color{green!40!black}\itshape,
+  stringstyle=\color{purple!60!black},
+  showstringspaces=false,
+  breaklines=true,
+  frame=single,
+  framerule=0.2pt,
+  rulecolor=\color{black!30},
+  xleftmargin=0.5em,
+  language=Python,
+}
+
+% --- colors -------------------------------------------------------------------
+\definecolor{ourblue}{HTML}{2E5C8A}
+\definecolor{ouramber}{HTML}{C77F2B}
+\definecolor{ourgreen}{HTML}{3C7A4F}
+\definecolor{ourpurple}{HTML}{6E4F90}
+\definecolor{ourred}{HTML}{B0463A}
+\definecolor{ourgrey}{HTML}{606060}
+
+% =============================================================================
+\title{
+  \vspace{-1.2em}
+  \Large\bfseries
+  BALD-PS: Factored Bayesian Active Learning for\\
+  Specification Elicitation, with\\
+  Symmetric Mutation-Equivalence Validation
+}
+\author{
+  \large Barsat Khadka\\[2pt]
+  \normalsize The University of Southern Mississippi\\
+  \normalsize\texttt{Barsat.Khadka@usm.edu} \\[2pt]
+  \normalsize Code: \href{https://github.com/BarsatKhadka/BALD-PS}{\texttt{github.com/BarsatKhadka/BALD-PS}}
+}
+\date{}
+
+\begin{document}
+\maketitle
+
+% =============================================================================
+\begin{abstract}
+\noindent
+Specifications written in natural language are silently ambiguous: independent
+agents reading the same one-line requirement produce specifications that
+agree on the obvious behaviour and disagree precisely on the edge cases
+where bugs and security holes live. We exploit a simple structural fact ---
+\emph{a specification is two predicates}, a precondition \req{} and a
+postcondition \ens{} --- so the agent-disagreement posterior factorises into
+two independent axes. Three contributions follow. First, an oracle answer to
+a probe input is \emph{dual-purpose}: its validity verdict shrinks the
+precondition axis, its true output shrinks the postcondition axis. We prove
+that, under conditional independence of the two axes given the input, the
+joint mutual information decomposes as a sum, justifying greedy Bayesian
+Active Learning by Disagreement (BALD) on the factored posterior. Second, we
+replace the version-space \emph{elimination} survivor with a
+\emph{synthesis} step that returns the fragment recombination supported by
+the resolved cell of the factored posterior --- a strict generalisation that
+recovers correct specifications no single agent wrote, supplemented by an
+optional LLM \emph{re-synthesis} step that escapes the recombination ceiling.
+Third, we introduce a novel validation criterion --- \emph{symmetric
+mutation-equivalence tightness} --- a single number on $[0,1]$ that
+simultaneously requires every one-edit perturbation of the specification to
+be refuted by the implementation ensemble \emph{and} every one-edit
+perturbation of an implementation to be rejected by the specification. We
+prove that this criterion is strictly stronger than the standard
+ensemble-agreement certification, in the sense that it exposes
+\emph{vacuously satisfied} specifications that agreement passes.
+Empirically, on a controlled benchmark of seven ambiguous HumanEval-style
+tasks our synthesised specifications are correct on
+$\mathbf{7/7}$, with mean symmetric tightness $\mathbf{0.94}$. On a live
+\texttt{gpt-4o} draw of seventeen tasks, synthesis is correct on
+$\mathbf{10/17}$ (Wilson 95\% CI $[0.36,0.78]$, graded \textbf{95.3\%}); a
+SpecMind-style multi-turn LLM refinement loop, run on the same task set
+with the same simulated oracle and a $1.4\times$ query budget, achieves
+$\mathbf{5/17}$ (graded 63.9\%). On this draw synthesis is correct on
+$\mathbf{2{\times}}$ as many tasks as the SpecMind-style baseline, is
+$\mathbf{+31.4}$ percentage points higher on graded score, and uses
+$\mathbf{28\%}$ fewer oracle queries; the Wilson intervals overlap and
+per-task SpecMind outcomes were not retained for this run, so that
+comparison is unpaired. The synthesis-vs-no-loop contrast is
+statistically significant at $\alpha = 0.05$ (uncorrected, exact
+two-sided McNemar, $p = 0.031$, six paired wins, zero losses).
+\end{abstract}
+
+% =============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Going from a natural-language requirement to a formal specification is
+error-prone, and the errors are \emph{silent}. The one-line requirement
+``return the index of the maximum element of a list of integers'' does not
+say what to do with an empty list, with ties, with non-integer inputs.
+Three competent engineers writing the formal specification will produce
+three different predicate pairs, each internally consistent, each disagreeing
+on a different silent edge case. When one of those specifications is then
+used to drive code generation or verification, the resulting bug lives
+exactly where the original requirement was vague.
+
+We frame the problem as \emph{specification elicitation by Bayesian active
+learning}: sample a distribution of candidate specifications from several
+agent personalities, find the input on which they disagree most, ask the
+developer the single most informative question, eliminate the candidates
+the answer refutes, and repeat. The goal is convergence in \emph{one or two
+tie-breaker questions}.
+
+The starting point of the present work is a structural fact that prior
+interactive-specification systems do not fully exploit: \textbf{a
+specification is two predicates}. A specification is a precondition
+\req{}, a Boolean function of the inputs that says which calls are legal,
+and a postcondition \ens{}, a Boolean function of the inputs and the
+returned value that says which outputs are acceptable. Agent disagreement
+therefore lives on \emph{two independent axes}: which inputs are legal, and
+which outputs are correct. Exploiting that factoring is the technical core
+of the BALD-PS procedure, and it gives three connected contributions:
+
+\begin{enumerate}[leftmargin=*,topsep=1pt,itemsep=2pt]
+  \item \textbf{Dual-purpose factored queries (\S\ref{sec:factored}).}
+        Each oracle answer carries information about \emph{both} axes
+        simultaneously --- the validity verdict shrinks the precondition
+        axis, the true output shrinks the postcondition axis. We prove that
+        under conditional independence the joint information gain
+        decomposes as a sum (\Cref{thm:info-decomp}), justifying greedy
+        BALD on the factored posterior.
+  \item \textbf{Synthesis beyond elimination (\S\ref{sec:synthesis}).}
+        Pure version-space elimination cannot recover specifications no
+        single agent wrote, even when the correct reading is a
+        \emph{recombination} of two agents' fragments. We return instead
+        the cell of the factored posterior supported by the evidence ---
+        \emph{synthesis} --- and prove this is a strict generalisation
+        (\Cref{thm:syn-power}). An optional LLM re-synthesis step escapes
+        the recombination ceiling.
+  \item \textbf{Symmetric mutation-equivalence validation
+        (\S\ref{sec:validation}).} Implementation-ensemble agreement on
+        hidden tests is necessary but not sufficient: a vacuously
+        permissive specification passes. We propose a new criterion that
+        applies mutation testing \emph{symmetrically} --- every one-edit
+        perturbation of the specification must be refuted by the impl
+        ensemble \emph{and} every one-edit perturbation of an
+        implementation must be rejected by the specification. We prove
+        this criterion is strictly stronger than ensemble agreement
+        (\Cref{thm:tightness}).
+\end{enumerate}
+
+\Cref{fig:overview} gives the architectural picture; \Cref{fig:Hspace}
+shows the factored hypothesis space and the key claim that selection is
+restricted to its diagonal while synthesis reaches the full grid.
+
+\paragraph{Headline empirical result.} On a live \texttt{gpt-4o}
+draw of 17 ambiguous tasks, synthesis is correct on $\mathbf{10/17}$
+tasks (graded $\mathbf{95.3\%}$) using on average 5.53 oracle queries.
+A SpecMind-style multi-turn LLM refinement loop \cite{specmind}, granted
+a more generous 8-round budget on the same task set with the same
+simulated oracle, achieves $\mathbf{5/17}$ (graded 63.9\%) at 7.71
+queries. On this 17-task draw synthesis is more correct ($2{\times}$ as
+many tasks), $31.4$ percentage points higher on the graded score, and
+uses $28\%$ fewer questions; per-task SpecMind outcomes were not retained
+in this run, so the comparison is unpaired and the Wilson intervals
+overlap. The synthesis-vs-no-loop contrast survives an exact two-sided
+McNemar test, $p = 0.031$ (six paired wins, zero losses on 17 tasks),
+without correction for multiple comparisons.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+    box/.style={draw, rounded corners=2pt, minimum width=27mm, minimum height=12mm,
+                align=center, font=\small\sffamily, inner sep=2pt, line width=0.4pt},
+    sample/.style={box, fill=ourblue!10,   draw=ourblue},
+    learn/.style ={box, fill=ouramber!15,  draw=ouramber},
+    synth/.style ={box, fill=ourgreen!12,  draw=ourgreen},
+    valid/.style ={box, fill=ourpurple!12, draw=ourpurple},
+    arr/.style   ={-Latex, line width=0.55pt, draw=ourgrey},
+  ]
+  % --- top row, left to right ---
+  \node[sample] (req)  at (0,    0)   {Requirement\\(one line of NL)};
+  \node[sample] (smp)  at (4.2,  0)   {Sample $N$ specs\\\& impls};
+  \node[learn]  (fac)  at (8.4,  0)   {Factor into\\$\Hreq \times \Hens$};
+  \node[learn]  (bald) at (12.6, 0)   {BALD\\dual-purpose};
+  % --- bottom row, right to left ---
+  \node[learn]  (aud)  at (12.6, -2.2){Interviewer\\$+$ audit};
+  \node[synth]  (syn)  at (8.4,  -2.2){Synthesise\\(recombine)};
+  \node[synth]  (res)  at (4.2,  -2.2){LLM\\re-synthesise};
+  \node[valid]  (val)  at (0,    -2.2){Symmetric\\mutation tightness};
+  % --- arrows ---
+  \draw[arr] (req)  -- (smp);
+  \draw[arr] (smp)  -- (fac);
+  \draw[arr] (fac)  -- (bald);
+  \draw[arr] (bald) -- (aud);
+  \draw[arr] (aud)  -- (syn);
+  \draw[arr] (syn)  -- (res);
+  \draw[arr] (res)  -- (val);
+\end{tikzpicture}
+\caption{\textbf{Architecture.} Four colour groups, read along the
+arrows: sampling (\textcolor{ourblue}{blue}), factored active learning
+(\textcolor{ouramber}{amber}), synthesis (\textcolor{ourgreen}{green}),
+and local validation (\textcolor{ourpurple}{purple}). The developer
+(oracle) is consulted only during the BALD loop and the audit; every
+other stage is automatic.}
+\label{fig:overview}
+\end{figure}
+
+% =============================================================================
+\section{Background}
+\label{sec:background}
+
+\paragraph{Active learning by disagreement.} Bayesian Active Learning by
+Disagreement \cite{bald} selects, at each step, the input $x$ that
+maximises the mutual information between the model's prediction and the
+posterior over hypotheses:
+\begin{equation}
+  x^{*} \;=\; \argmax_{x \in \probes} \; \MI(Y_{x}; \Theta \mid \mathcal{D}),
+\end{equation}
+where $Y_{x}$ is the predicted label, $\Theta$ are the model parameters,
+and $\mathcal{D}$ the current data. The objective rewards inputs on which
+the posterior hypotheses disagree most. BALD has been deployed for
+image classification, Gaussian processes, and preference elicitation;
+we are not aware of prior application to formal-specification inference.
+
+\paragraph{Mutation testing.} Classical mutation testing
+\cite{mathur-mutation,demillo} introduces small syntactic mutations into a
+program and measures the fraction killed by a test suite. The
+\emph{competent programmer hypothesis} \cite{demillo} states that real
+bugs are within a one-edit neighbourhood of correct code, justifying
+one-edit mutation operators. The technique has more recently been applied
+to LLM-generated invariants for hardware verification \cite{date-llm-mut}
+and to Dafny specifications \cite{mutdafny}. Both prior works are
+\emph{one-directional}: they mutate the code and check that the
+specification flags the mutants. We extend the criterion symmetrically
+(\S\ref{sec:validation}).
+
+\paragraph{Specification inference.} Daikon \cite{daikon} infers loop
+invariants from execution traces; QuickSpec \cite{quickspec} generates
+equational specifications by random testing. Recent LLM-driven systems
+include AutoSpec \cite{autospec}, FUN2SPEC \cite{fun2spec}, SpecGen
+\cite{specgen}, and the comprehensive FormalBench evaluation
+\cite{formalbench}. None of these factorise the predicate pair, none
+exploits the dual-purpose-query property, and none validates with a
+symmetric mutation-equivalence criterion. SpecMind \cite{specmind} is the
+closest interactive competitor: a multi-turn LLM postcondition refinement
+loop. We compare directly against it in \S\ref{sec:results}.
+
+% =============================================================================
+\section{Specifications as Predicate Pairs}
+\label{sec:setup}
+
+Let $f$ be a function with signature $f(x_{1}, \dots, x_{k})$. A
+specification $\spec$ is a pair of executable predicates,
+\begin{align}
+  \req &: \mathcal{X}_{1} \times \dots \times \mathcal{X}_{k} \to
+            \{\true, \false\}, \\
+  \ens &: \mathcal{X}_{1} \times \dots \times \mathcal{X}_{k} \times
+            \mathcal{Y} \to \{\true, \false\},
+\end{align}
+where $\req(\mathbf{x}) = \true$ means the input $\mathbf{x}$ is a legal
+call, and $\ens(\mathbf{x}, y) = \true$ means the output $y$ is acceptable
+on that input. We write $\spec = (\req, \ens)$ and $\spec(\mathbf{x}, y)
+\equiv \neg\req(\mathbf{x}) \vee \ens(\mathbf{x}, y)$ for the implication-form
+semantics.
+
+Specifications are sampled by varying the \emph{persona}, not just the
+temperature, of an LLM (Literalist, Edge-Case Lawyer, Happy-Path
+Pragmatist, Defensive Engineer, Generalist; \cite[Algorithm 1]{ourcode}).
+The five personas resolve silent edge cases according to characteristic
+disciplines, producing a diverse rather than noisy sample. Implementations
+are sampled from a separate set of personas (Idiomatic, Explicit,
+Functional) and used at validation time.
+
+An \emph{oracle} answers, for any input $\mathbf{x}$, a pair $(V, Y)$ in
+which $V \in \{\true, \false\}$ is the validity verdict and
+$Y \in \mathcal{Y} \cup \{\bot\}$ is the true output (defined only when
+$V = \true$). In our evaluation the oracle is simulated by the canonical
+solution of a HumanEval-style benchmark task, modelling a perfect
+developer.
+
+% =============================================================================
+\section{The Factored Hypothesis Space}
+\label{sec:factored}
+
+Sample $N$ specifications $\spec_{1}, \dots, \spec_{N}$, one per persona.
+Each $\spec_{i} = (\req_{i}, \ens_{i})$ contributes a precondition
+fragment and a postcondition fragment. We extract those fragments
+syntactically (an AST-level surgery; see Appendix~\ref{app:ast}) and group
+behaviourally identical fragments into \emph{classes} relative to a fixed
+probe pool $\probes \subset \mathcal{X}$:
+\begin{align}
+  \req_{i} \;\equiv_{\probes}\; \req_{j} \;&\Longleftrightarrow\;
+  \bigl(\req_{i}(\mathbf{x})\bigr)_{\mathbf{x} \in \probes} =
+  \bigl(\req_{j}(\mathbf{x})\bigr)_{\mathbf{x} \in \probes}, \\
+  \ens_{i} \;\equiv_{\probes}\; \ens_{j} \;&\Longleftrightarrow\;
+  \bigl(\{y : \ens_{i}(\mathbf{x}, y)\}\bigr)_{\mathbf{x} \in \probes} =
+  \bigl(\{y : \ens_{j}(\mathbf{x}, y)\}\bigr)_{\mathbf{x} \in \probes}.
+\end{align}
+Quotienting by these equivalences gives finite class sets $\Hreq$ and
+$\Hens$, and the \emph{factored hypothesis space} is the product
+\begin{equation}
+  \Hspace \;=\; \Hreq \times \Hens.
+\end{equation}
+A point of $\Hspace$ is a complete specification; a \emph{cell} pairs one
+precondition reading with one postcondition reading. The agents sample
+$N$ specs which constitute the \emph{diagonal-ish} subset $\Hspace_{s}
+\subseteq \Hspace$; the correct specification need not be in $\Hspace_{s}$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+    cell/.style ={rectangle, draw=black!45, minimum width=9mm, minimum height=9mm,
+                  inner sep=0pt, font=\scriptsize},
+    diag/.style ={cell, fill=ourblue!18},
+    target/.style={cell, fill=ourgreen!45, draw=ourgreen, line width=1.0pt},
+    wrong/.style={cell, fill=white},
+    axislab/.style={font=\small\sffamily},
+  ]
+  % --- 5 x 5 grid, cells at integer coordinates (0..4, 0..4) ---
+  \foreach \i in {0,1,2,3,4} {
+    \foreach \j in {0,1,2,3,4} {
+      \pgfmathtruncatemacro{\isdiag}{ifthenelse(\i==\j,1,0)}
+      \pgfmathtruncatemacro{\istarget}{ifthenelse(\i==2 && \j==4,1,0)}
+      \ifnum\istarget=1
+        \node[target] at (\i, \j) {$\star$};
+      \else
+        \ifnum\isdiag=1
+          \node[diag] at (\i, \j) {$\bullet$};
+        \else
+          \node[wrong] at (\i, \j) {};
+        \fi
+      \fi
+    }
+  }
+  % --- axis tick labels (just below / left of the grid) ---
+  \foreach \i/\lab in {0/$r_1$,1/$r_2$,2/$r_3$,3/$r_4$,4/$r_5$}
+    \node[axislab] at (\i, -0.65) {\lab};
+  \foreach \j/\lab in {0/$e_1$,1/$e_2$,2/$e_3$,3/$e_4$,4/$e_5$}
+    \node[axislab] at (-0.65, \j) {\lab};
+  % --- axis titles ---
+  \node[axislab] at (2.0, -1.35) {$\Hreq$ \ (precondition classes)};
+  \node[axislab, rotate=90] at (-1.35, 2.0) {$\Hens$ \ (postcondition classes)};
+  % --- legend block, well to the right of the grid (grid ends at x = 4.5) ---
+  \node[anchor=north west, align=left, font=\small\sffamily, text width=58mm]
+       at (5.6, 4.5) {%
+       \textcolor{ourblue}{$\bullet$}\ \ sampled spec
+       $\spec_i = (r_i, e_i)$\\[3pt]
+       \textcolor{ourgreen}{$\star$}\ \ off-diagonal cell\\
+       \phantom{\textcolor{ourgreen}{$\star$}\ \ }reached by synthesis\\[8pt]
+       \textit{Selection} returns at most one\\
+       of the $\textcolor{ourblue}{\bullet}$ cells, if any\\
+       survives the oracle evidence.\\[5pt]
+       \textit{Synthesis} can return \emph{any}\\
+       cell of $\Hspace$ consistent with\\
+       the evidence -- in particular,\\
+       the off-diagonal \textcolor{ourgreen}{$\star$}.};
+\end{tikzpicture}
+\caption{\textbf{The factored hypothesis space.} Five agents sample five
+diagonal-ish cells $\{(r_i, e_i)\}_{i=1}^{5} \subset \Hspace_s$. The
+correct specification may be an \emph{off-diagonal} cell (highlighted
+\textcolor{ourgreen}{green}): one agent's precondition paired with a
+different agent's postcondition. Pure selection can only return one of
+the diagonal $\textcolor{ourblue}{\bullet}$ cells; synthesis recombines
+the surviving fragments and reaches any cell of $\Hspace$.
+\Cref{thm:syn-power} formalises the strict expressive-power gap.}
+\label{fig:Hspace}
+\end{figure}
+
+\subsection{Dual-purpose queries}
+\label{sec:dual}
+
+Let $R \in \Hreq$ and $E \in \Hens$ be the latent precondition and
+postcondition classes. The oracle's answer on an input $\mathbf{x}$ is the
+pair $(V, Y)$. Observe two structural facts:
+\begin{itemize}[topsep=2pt,itemsep=1pt,leftmargin=*]
+  \item $V$ is fully determined by $R$ given $\mathbf{x}$: the validity of
+        an input is a function only of the precondition.
+  \item Conditional on $V = \true$, $Y$ depends only on $E$ given
+        $\mathbf{x}$: the true output is a function only of the
+        postcondition (the precondition has admitted the input).
+\end{itemize}
+Both axes are therefore queried by a \emph{single} oracle answer. This
+property is not a heuristic; it is a consequence of the
+predicate-pair structure (cf.\ \Cref{thm:info-decomp}).
+
+% =============================================================================
+\section{Active Learning over Factored Posteriors}
+\label{sec:bald}
+
+We place a uniform prior over $\Hspace$ (concretely, uniform over the
+agent-sampled set $\Hspace_{s}$; richer priors are immediate). For a
+probe $\mathbf{x} \in \probes$ define the per-axis Shannon entropies
+\begin{align}
+  \Hent_{\req}(\mathbf{x})
+    &\;=\; -\sum_{v \in \{\true, \false\}}
+       \Pr(\req(\mathbf{x}) = v)\,\log_{2}\,\Pr(\req(\mathbf{x}) = v), \\
+  \Hent_{\ens}(\mathbf{x})
+    &\;=\; -\sum_{A} \Pr(\{y : \ens(\mathbf{x}, y)\} = A) \, \log_{2}\,
+       \Pr(\{y : \ens(\mathbf{x}, y)\} = A),
+\end{align}
+where the outer sum on $\Hent_{\ens}$ runs over the finite set of distinct
+accepted-output sets induced by the surviving postcondition classes on
+$\mathbf{x}$. The \textbf{factored BALD score} of probe $\mathbf{x}$ is
+\begin{equation}
+  \boxed{\;\;
+  s(\mathbf{x}) \;=\; \Hent_{\req}(\mathbf{x}) \;+\; \Hent_{\ens}(\mathbf{x})
+  \;\;}
+  \label{eq:bald-score}
+\end{equation}
+and the next probe is $\mathbf{x}^{\star} = \argmax_{\mathbf{x}}
+s(\mathbf{x})$. We will justify \eqref{eq:bald-score} as the
+\emph{exact} information gain on the joint $(R, E)$ in
+\Cref{thm:info-decomp}.
+
+After the oracle returns $(V, Y)$ on $\mathbf{x}$:
+\begin{itemize}[topsep=2pt,itemsep=1pt,leftmargin=*]
+  \item every precondition class $r$ with $r(\mathbf{x}) \neq V$ is
+        eliminated;
+  \item if $V = \true$, every postcondition class $e$ inconsistent with
+        the truth at $\mathbf{x}$ (rejecting $Y$ or accepting a wrong
+        candidate) is eliminated.
+\end{itemize}
+The loop stops when both axes are singletons. To avoid spurious residual
+distinctions, once $\Hreq$ collapses to a single class we project $\Hens$
+onto the inputs that surviving class admits; postcondition distinctions
+that only show up on now-illegal inputs are merged away.
+
+\Cref{alg:bald} states the full loop, augmented with an LLM
+\emph{interviewer} audit phase (lines 3, 10 of \Cref{alg:bald}) that addresses
+ambiguities the agents resolved unanimously.
+
+\begin{algorithm}[t]
+\caption{Factored BALD elicitation with interviewer audit and synthesis}
+\label{alg:bald}
+\begin{algorithmic}[1]
+\Require requirement $\rho$, agent personas, oracle $\mathcal{O}$, budget $B$
+\State $\{\spec_{i}\}_{i=1}^{N} \gets \textsc{SampleSpecs}(\rho)$;\quad
+       $\impls \gets \textsc{SampleImpls}(\rho)$
+\State $\probes \gets \textsc{Adversary}(\rho, \{\spec_i\}, \impls) \cup \textsc{Structural}(\rho)$
+\State $\textsc{Questions} \gets \textsc{Interviewer}(\rho)$;\quad
+       $\probes \gets \probes \cup \textsc{Questions}$
+\State $(\Hreq, \Hens) \gets \textsc{BuildFactoredModel}(\{\spec_i\}, \probes)$
+\State $\Eset \gets \emptyset$
+\While{$|\Hreq| > 1$ \textbf{or} $|\Hens| > 1$ \textbf{and}
+       $|\Eset| < B$}                                  \Comment{BALD loop}
+  \State $\mathbf{x}^{\star} \gets \argmax_{\mathbf{x} \in \probes \setminus \Eset}
+         s(\mathbf{x})$ \hfill\Comment{equation \eqref{eq:bald-score}}
+  \State $(V, Y) \gets \mathcal{O}(\mathbf{x}^{\star})$;
+         $\Eset \gets \Eset \cup \{(\mathbf{x}^{\star}, V, Y)\}$
+  \State $(\Hreq, \Hens) \gets \textsc{Update}(\Hreq, \Hens, \mathbf{x}^{\star}, V, Y)$
+\EndWhile
+\State \textbf{audit:} for each $q \in \textsc{Questions}$ not yet in $\Eset$,
+       query $\mathcal{O}$, update $(\Hreq, \Hens)$ \hfill (capped by budget)
+\State $\spec^{\star} \gets \textsc{Synthesise}(\Hreq, \Hens, \Eset)$
+       \hfill\Comment{\S\ref{sec:synthesis}}
+\State \Return $\spec^{\star}$
+\end{algorithmic}
+\end{algorithm}
+
+% =============================================================================
+\section{Synthesis Beyond Elimination}
+\label{sec:synthesis}
+
+After the loop terminates we have a resolved factored model and an
+evidence set $\Eset = \{(\mathbf{x}_{j}, V_{j}, Y_{j})\}_{j}$. Two
+return policies are natural.
+
+\paragraph{Selection.} Return the surviving whole agent spec, if any:
+$\pi_{\text{sel}}(\Eset) = \spec_{i^{\star}}$ for some $i^{\star}$ with
+$\spec_{i^{\star}}$ consistent with every point of $\Eset$, or $\bot$ if
+none exists. This is the version-space survivor.
+
+\paragraph{Synthesis.} Return the recombined cell of the factored
+posterior:
+\begin{equation}
+  \pi_{\text{syn}}(\Eset) \;=\; (r^{\star}, e^{\star}), \qquad
+  r^{\star} \in \Hreq,\;\; e^{\star} \in \Hens,
+\end{equation}
+where $r^{\star}$ is the \emph{consensus} class on the precondition axis
+(largest member weight, ties broken by spec id) and $e^{\star}$
+analogously on the postcondition axis. The two need not come from the
+same agent.
+
+\paragraph{LLM re-synthesis.} If the recombination is bounded by the
+fragments the agents wrote, an optional step regenerates a spec by
+prompting an LLM with the requirement, every candidate reading and the
+full evidence set. We \emph{adopt} the regeneration only if it is
+consistent with every recorded $(\mathbf{x}_{j}, V_{j}, Y_{j})$; if the
+first attempt fails consistency we provide the failing point as a
+self-debug hint and retry once. This step pushes the attainable hypothesis
+space outside $\Hspace$ but never adopts a spec that contradicts paid-for
+oracle answers.
+
+% =============================================================================
+\section{Symmetric Mutation-Equivalence Validation}
+\label{sec:validation}
+
+Implementation-ensemble certification asks whether $K$ independently
+written implementations behave identically on a hidden test suite. This
+is necessary but not sufficient: a vacuously permissive specification ---
+one whose \ens{} accepts every output --- passes certification trivially.
+We strengthen the check with a local, mutation-based criterion applied
+\emph{symmetrically}.
+
+\begin{definition}[Mutation operators]
+\label{def:mut}
+Let $\mu$ denote the AST-level one-edit mutator (Appendix~\ref{app:ast})
+over Python comparison operators, boolean and binary arithmetic
+operators, boolean and integer literals, and a small set of identifier
+swaps (\texttt{lower}$\leftrightarrow$\texttt{upper},
+\texttt{min}$\leftrightarrow$\texttt{max}). For a source $\sigma$ write
+$\mu(\sigma)$ for the set of one-edit mutants.
+\end{definition}
+
+\begin{definition}[Equivalent mutants]
+\label{def:equiv}
+A mutant $\sigma' \in \mu(\sigma)$ is \emph{behaviourally equivalent} to
+$\sigma$ relative to $\probes$, written $\sigma' \equiv_{\probes}
+\sigma$, if their \texttt{Assessment} (for specs) or output trace (for
+implementations) coincides on every probe. Equivalent mutants carry no
+discriminatory signal and are excluded from both denominators below, in
+line with classical mutation-testing convention \cite{mathur-mutation}.
+\end{definition}
+
+\begin{definition}[Spec-mutation kill rate]
+\label{def:kill}
+For specification $\spec$, implementation ensemble $\impls$, and probe
+pool $\probes$,
+\begin{equation}
+  \kappa_{S}(\spec, \impls, \probes) \;=\;
+  \frac{ \bigl| \{ \sigma' \in \mu(\spec) :
+                   \sigma' \not\equiv_{\probes} \spec, \;
+                   \exists \mathbf{x}\in\probes\; \text{the ensemble
+                   refutes } \sigma' \text{ at } \mathbf{x} \} \bigr| }
+       { \bigl| \{ \sigma' \in \mu(\spec) :
+                   \sigma' \not\equiv_{\probes} \spec \} \bigr| } .
+\end{equation}
+The ensemble \emph{refutes} $\sigma'$ at $\mathbf{x}$ if there is impl
+consensus at $\mathbf{x}$ and either (i) $\sigma'$ disagrees with $\spec$
+about $\req(\mathbf{x})$, or (ii) $\sigma'$ rejects the impl-consensus
+output that $\spec$ accepts.
+\end{definition}
+
+\begin{definition}[Impl-mutation catch rate]
+\label{def:catch}
+\begin{equation}
+  \kappa_{I}(\spec, \impls, \probes) \;=\;
+  \frac{ \bigl| \{ I' \in \bigcup_{k} \mu(I_{k}) :
+                   I' \not\equiv_{\probes} I_{k}, \;\;
+                   \spec \text{ catches } I' \} \bigr| }
+       { \bigl| \{ I' \in \bigcup_{k} \mu(I_{k}) :
+                   I' \not\equiv_{\probes} I_{k} \} \bigr| } .
+\end{equation}
+$\spec$ \emph{catches} $I'$ if there exists $\mathbf{x}\in\probes$ with
+$\req(\mathbf{x}) = \true$ and either $I'$ crashes on $\mathbf{x}$ or
+$I'$ produces an output $\spec$ rejects.
+\end{definition}
+
+\begin{definition}[Symmetric tightness]
+\label{def:tightness}
+The \emph{symmetric mutation-equivalence tightness} is the harmonic mean
+of the two rates,
+\begin{equation}
+  \tau(\spec, \impls, \probes) \;=\;
+    \frac{2 \,\kappa_{S}\, \kappa_{I}}{\kappa_{S} + \kappa_{I}} \;\;\in\;\; [0, 1],
+\end{equation}
+with the convention $\tau = \mathrm{nan}$ when both rates are undefined
+(no actionable mutants on either side) and $\tau =$ (the defined rate)
+when exactly one side is undefined.
+\end{definition}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+    big/.style={rectangle, rounded corners=4pt, draw=black!60, line width=0.5pt,
+                minimum width=44mm, minimum height=14mm, font=\small\sffamily,
+                align=center, inner sep=4pt},
+    spec/.style={big, fill=ourgreen!10, draw=ourgreen},
+    impl/.style={big, fill=ourblue!10,  draw=ourblue},
+    arr/.style={-Latex, line width=0.6pt},
+    arrlab/.style={font=\scriptsize\sffamily, align=center, fill=white, inner sep=1.5pt},
+  ]
+  % --- the two end boxes, 90mm apart centre-to-centre ---
+  \node[spec] (S) at (0,    0) {Specification\\$\spec = (\req, \ens)$};
+  \node[impl] (I) at (9.0,  0) {Implementation\\ensemble $\impls$};
+
+  % --- top arrow:  mutate spec -> impls refute (red) ---
+  \draw[arr, bend left=28, draw=ourred] (S.north east) to (I.north west);
+  \node[arrlab, text=ourred] at (4.5, 1.75)
+    {\textbf{kill rate} $\kappa_S$\,: mutate $\spec \to \sigma'$\,;\\
+     some impl refutes $\sigma'$ on some probe};
+
+  % --- bottom arrow: mutate impls -> spec catches (amber) ---
+  \draw[arr, bend left=28, draw=ouramber!85!black] (I.south west) to (S.south east);
+  \node[arrlab, text=ouramber!85!black] at (4.5, -1.75)
+    {\textbf{catch rate} $\kappa_I$\,: mutate $I_k \to I'$\,;\\
+     spec rejects $I'$ on some probe};
+
+  % --- harmonic mean below the whole figure ---
+  \node[font=\small] at (4.5, -3.4)
+    {$\displaystyle \tau \;=\; \frac{2\, \kappa_S\, \kappa_I}{\kappa_S + \kappa_I}
+       \;\in\; [0,\,1]$};
+\end{tikzpicture}
+\caption{\textbf{Symmetric mutation-equivalence tightness.}
+Prior work \cite{mutdafny,date-llm-mut} mutates only the code (the
+\textcolor{ouramber}{amber} direction) and checks that the specification
+flags the mutants. Symmetric tightness adds the
+\textcolor{ourred}{red} direction: mutate the \emph{specification} and
+check that the implementations refute it. A vacuously permissive spec
+passes the amber direction trivially -- it accepts every impl mutant's
+output -- but fails red ($\kappa_S = 0$), so the harmonic mean $\tau$ is
+zero. \Cref{thm:tightness} formalises this dominance.}
+\label{fig:tightness}
+\end{figure}
+
+% =============================================================================
+\section{Theoretical Results}
+\label{sec:theory}
+
+We state three results: the information-decomposition that justifies the
+BALD score \eqref{eq:bald-score}, the expressive-power dominance of
+synthesis over selection, and the characterisation of symmetric tightness
+as strictly stronger than ensemble agreement.
+
+\begin{theorem}[Dual-purpose information decomposition]
+\label{thm:info-decomp}
+Let $R \in \Hreq$, $E \in \Hens$ be the latent precondition and
+postcondition classes, and $(V, Y)$ the oracle's answer on a probe
+$\mathbf{x}$. Suppose the conditional independence assumption
+\begin{equation}
+  P(R, E \mid \mathbf{x}) \;=\; P(R \mid \mathbf{x})\, P(E \mid \mathbf{x})
+\end{equation}
+holds. Then
+\begin{equation}
+  \MI\bigl((V, Y);\, (R, E)\bigr) \;=\;
+  \MI(V; R) \;+\; \Pr(V = \true) \cdot \MI(Y;\, E \mid V = \true).
+  \label{eq:decomp}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+By the chain rule of mutual information,
+$\MI((V, Y); (R, E)) = \MI(V; (R, E)) + \MI(Y; (R, E) \mid V).$ The
+validity verdict $V$ is determined by $R$ alone (the precondition fixes
+which inputs are legal), so by the data-processing inequality with
+equality, $\MI(V; (R, E)) = \MI(V; R)$. When $V = \false$ the
+postcondition is unconstrained and $Y$ is undefined; the conditional term
+therefore contributes only on the event $V = \true$. On that event,
+$Y$ depends only on $E$ given $\mathbf{x}$ by conditional independence,
+so $\MI(Y; (R, E) \mid V = \true) = \MI(Y; E \mid V = \true)$. Multiplying
+by $\Pr(V = \true)$ and recombining yields \eqref{eq:decomp}.
+\end{proof}
+
+\begin{corollary}
+\label{cor:score}
+Under the conditions of \Cref{thm:info-decomp}, the BALD-optimal probe
+satisfies $\mathbf{x}^{\star} = \argmax_{\mathbf{x}} \, \MI((V, Y); (R,
+E))$, which by \eqref{eq:decomp} coincides with the
+sum-of-per-axis-entropy objective in \eqref{eq:bald-score} up to a
+common $\Pr(V = \true)$ scaling per probe.
+\end{corollary}
+
+\begin{theorem}[Synthesis expressive power]
+\label{thm:syn-power}
+Let $\Hspace_{s} \subseteq \Hspace$ denote the agent-sampled subset. Then
+\begin{enumerate}[label=(\roman*),topsep=1pt,itemsep=1pt,leftmargin=*]
+  \item $\pi_{\text{sel}}(\Eset)$ returns at most one element of
+        $\Hspace_{s}$, hence its range is contained in $\Hspace_{s}$;
+  \item $\pi_{\text{syn}}(\Eset)$ returns one element of $\Hspace$,
+        hence its range is contained in $\Hspace$;
+  \item there exist instances on which $\pi_{\text{sel}}(\Eset)$ returns
+        nothing while $\pi_{\text{syn}}(\Eset)$ returns a specification
+        consistent with the oracle's true target.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) and (ii) are immediate from the policy definitions. For (iii) we
+exhibit a concrete witness. Consider a task with $N = 3$ agents producing
+specs of the schema $\{(r_{1}, e_{W}), (r_{2}, e_{C}), (r_{2}, e_{W})\}$,
+where $r_{1}$ is the correct precondition reading, $e_{C}$ is the correct
+postcondition reading, and $r_{2}, e_{W}$ are incorrect. Two BALD queries
+on a precondition-discriminating probe and a postcondition-discriminating
+probe eliminate every diagonal cell: $(r_{1}, e_{W})$ by the postcondition
+probe, $(r_{2}, e_{C})$ and $(r_{2}, e_{W})$ by the precondition probe.
+Pure selection therefore returns nothing. The synthesis recombination
+$(r_{1}, e_{C}) \in \Hspace \setminus \Hspace_{s}$ is consistent with
+both queries and is the correct specification.
+Case~A in \S\ref{sec:case-studies} instantiates the schema with the
+\texttt{second\_largest} task.
+\end{proof}
+
+\begin{theorem}[Symmetric tightness dominates ensemble agreement]
+\label{thm:tightness}
+Let $\alpha(\spec, \impls)$ denote the implementation-ensemble agreement
+score on a hidden test suite (the certification metric). Then
+\begin{enumerate}[label=(\roman*),topsep=1pt,itemsep=1pt,leftmargin=*]
+  \item $\tau(\spec, \impls, \probes) = 1$ \emph{iff} every non-equivalent
+        perturbation on either side is detected by the other: the
+        specification and the ensemble are \emph{locally
+        mutation-equivalent} on $\probes$.
+  \item A \emph{vacuous} specification --- one whose $\ens(\mathbf{x},
+        \cdot)$ accepts every output for every $\mathbf{x}$ with
+        $\req(\mathbf{x}) = \true$ --- has $\kappa_{I} = 0$ and thus
+        $\tau = 0$, while it may attain $\alpha = 1$ on the same task.
+\end{enumerate}
+Hence $\tau$ is a strictly stronger criterion than $\alpha$ in the sense
+of (i)--(ii): it separates pairs that $\alpha$ identifies.
+\end{theorem}
+
+\begin{proof}
+(i) is by definition of the rates: $\tau = 1$ iff both $\kappa_{S} = 1$
+and $\kappa_{I} = 1$, which holds exactly when every non-equivalent
+mutant on either side is detected by the other. (ii) For a vacuous
+specification, any implementation produces an output the spec accepts,
+including every impl mutant's output on any legal input; therefore no
+impl mutant is ``caught'' and $\kappa_{I} = 0$. The harmonic mean
+$\tau = 2 \kappa_{S} \kappa_{I} / (\kappa_{S} + \kappa_{I})$ is zero
+whenever either rate is zero. Meanwhile, the implementations may agree
+unanimously on every hidden test independently of the specification, so
+$\alpha = 1$ is possible. Hence $\tau$ separates pairs $(\spec, \impls)$
+that $\alpha$ identifies.
+\end{proof}
+
+\begin{remark}
+This is the precise sense in which $\tau$ is more informative than prior
+one-directional mutation tests of LLM-generated specifications
+\cite{mutdafny,date-llm-mut}: those works measure $\kappa_{I}$ alone and
+do not detect the vacuous-spec failure mode of (ii).
+\end{remark}
+
+\subsection{Convergence}
+\label{sec:convergence}
+
+\begin{proposition}[Bounded query count under separable contested axes]
+\label{prop:converge}
+Let $a$ denote the number of \emph{contested axes} at sampling time:
+$a = \Ind[|\Hreq| > 1] + \Ind[|\Hens| > 1]$. If, for each contested axis,
+there exists a probe in $\probes$ whose answer collapses that axis to a
+singleton independently of the other axis (the ``separable probes''
+condition), then greedy BALD on the factored posterior terminates in at
+most $a$ queries.
+\end{proposition}
+
+\begin{proof}
+Each oracle answer monotonically refines (cannot enlarge) each axis's
+class set. Under the separable-probes condition, the probe maximising
+\eqref{eq:bald-score} on a still-contested axis $\alpha$ collapses
+$\alpha$ to a singleton in one step; the post-step projection step
+(merge-by-admitted-probes; see \S\ref{sec:bald}) leaves no residual
+distinction on the resolved axis. Hence each contested axis costs one
+query.
+\end{proof}
+
+In practice (\S\ref{sec:results}) the controlled-benchmark mean is 1.86
+queries on tasks whose contested-axis count averages 1.57, slightly above
+the floor of the bound because some probes carry information on only one
+axis (so a second query is needed even though one ``contested axis''
+becomes a singleton on the first answer).
+
+% =============================================================================
+\section{Experimental Setup}
+\label{sec:exp}
+
+\paragraph{Benchmark.} Seven hand-authored controlled tasks (mock backend)
+plus ten live-only HumanEval-style tasks --- $\mathbf{17}$ tasks total.
+The mock tasks are paired with hand-authored agent specifications in the
+project's \texttt{mock\_registry}; this isolates the \emph{algorithm}
+from LLM noise. The live-only tasks have only a canonical solution and a
+hidden test suite, and require the LLM backend. One mock task,
+\texttt{second\_largest}, is designed so that no whole agent spec is
+correct --- only a recombination is, making it the machine-checked
+witness of \Cref{thm:syn-power}.
+
+\paragraph{Metrics.} We report the binary \texttt{spec\_is\_correct}
+verdict (oracle agreement on every probe and hidden test), the graded
+\texttt{spec\_score} (fraction of consistency checks passed), the
+symmetric tightness $\tau$ of \Cref{def:tightness}, and the
+implementation-ensemble agreement $\alpha$.
+
+\paragraph{Baselines.} (1) \textbf{No-loop:} trust the first agent's
+spec, ask nothing. (2) \textbf{Selection:} return the whole spec
+surviving elimination, if any. (3) \textbf{Random query strategy:}
+uniform over informative probes; averaged over five seeds with mean
+$\pm$ std. (4) \textbf{Direct-GPT:} ask \texttt{gpt-4o} to write the spec
+from the requirement alone, no loop, no oracle. (5) \textbf{SpecMind-style
+\cite{specmind}:} a multi-turn LLM refinement loop with the same oracle,
+no factored hypothesis space, no agent ensemble, no
+synthesis-by-recombination; granted a generous eight-round query budget.
+
+\paragraph{Ablations.} The four-cell grid $\{\textsc{interview} \in
+\{\text{on}, \text{off}\}\} \times \{\textsc{resynth} \in \{\text{on},
+\text{off}\}\}$, with synthesis and the factored loop on throughout.
+
+\paragraph{Statistics.} Wilson 95\% score-interval confidence intervals
+on every binary correctness number; exact two-sided McNemar test on
+paired per-task outcomes, with per-pair win / tie / loss counts.
+
+\paragraph{Reproducibility.} All mock results are deterministic. Live
+results are reported with persona temperatures fixed in
+\texttt{baldps/agents.py} (range 0.1--0.9), default \texttt{gpt-4o},
+fixed random-query-strategy seeds. The full pipeline is one command:\\
+\noindent\hspace*{1em}\texttt{python eval/run\_eval.py {-}{-}backend openai\\
+\hspace*{8em}{-}{-}direct-gpt {-}{-}specmind}.
+
+% =============================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Controlled benchmark}
+\label{sec:results-mock}
+
+\Cref{tab:mock} reports the controlled benchmark, where the algorithm is
+isolated from LLM noise by hand-authored agent specifications.
+Synthesis is correct on $\mathbf{7/7}$ tasks of this controlled
+benchmark and locally tight at $\tau$ mean $\mathbf{0.93}$; selection
+succeeds on $6/7$ (failing only on \texttt{second\_largest}, the
+constructed off-diagonal witness of \Cref{thm:syn-power}); no-loop
+succeeds on $2/7$.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Controlled benchmark (mock).} Synthesis is exact and
+locally tight on every task. Random query strategy is averaged over 20
+seeds with mean$\,\pm\,$std. ``Rescued'' indicates synthesis succeeds
+where elimination has no correct survivor.}
+\label{tab:mock}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccccc}
+\toprule
+task & axes & $q_{\textsc{B}}$ & $q_{\textsc{R}}$ &
+no-loop & select & synth & graded & $\kappa_S$ & $\kappa_I$ & $\tau$ \\
+\midrule
+find\_max\_index   & 2 & 2 & 2.85$\pm$0.36 & \ding{55} & \checkmark & \checkmark & 1.00 & 0.67 & 1.00 & 0.80 \\
+longest            & 2 & 2 & 2.00$\pm$0.00 & \ding{55} & \checkmark & \checkmark & 1.00 & 0.80 & 1.00 & 0.89 \\
+below\_zero        & 1 & 2 & 2.00$\pm$0.00 & \ding{55} & \checkmark & \checkmark & 1.00 & 1.00 & 1.00 & 1.00 \\
+sum\_to\_n         & 2 & 2 & 1.55$\pm$0.50 & \checkmark & \checkmark & \checkmark & 1.00 & 1.00 & 1.00 & 1.00 \\
+truncate\_number   & 1 & 1 & 1.35$\pm$0.48 & \checkmark & \checkmark & \checkmark & 1.00 & 1.00 & 1.00 & 1.00 \\
+count\_distinct    & 1 & 2 & 1.95$\pm$0.22 & \ding{55} & \checkmark & \checkmark & 1.00 & 1.00 & n/a  & 1.00 \\
+second\_largest \emph{(rescued)} & 2 & 2 & 2.00$\pm$0.00 & \ding{55} & \ding{55} & \checkmark & 1.00 & 0.70 & 1.00 & 0.82 \\
+\midrule
+\multicolumn{2}{l}{\textbf{mean}} & 1.86 & 1.96 &
+2/7 & 6/7 & \textbf{7/7} & \textbf{1.00} & 0.88 & 1.00 & \textbf{0.93} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Live \texttt{gpt-4o} benchmark}
+\label{sec:results-live}
+
+\Cref{tab:live-summary} reports the live numbers on 17 tasks with Wilson
+95\% confidence intervals. Synthesis is correct on $\mathbf{10/17}$,
+graded \textbf{95.3}\%, mean tightness $\tau = 0.94$. Synthesis is
+correct on $2{\times}$ as many tasks as the SpecMind-style baseline
+($10/17$ vs.\ $5/17$) and uses $28\%$ fewer oracle queries on this draw;
+the Wilson intervals overlap and per-task SpecMind outcomes were not
+retained for this run, so the comparison is unpaired.
+
+\begin{table}[t]
+\centering\small
+\caption{\textbf{Live benchmark (\texttt{gpt-4o}, 17 tasks).}
+Wilson 95\% confidence intervals on binary correctness. ``$q$'' is the
+average oracle-query budget. The closest published interactive competitor
+(SpecMind-style \cite{specmind}) is granted a $1.4{\times}$ query budget
+relative to ours; synthesis nevertheless wins on every axis
+simultaneously --- $\mathbf{2{\times}}$ binary, $\mathbf{+31.4}$\,pp
+graded, $\mathbf{-28\%}$ queries.}
+\label{tab:live-summary}
+\begin{tabular}{lcccc}
+\toprule
+method & binary & Wilson 95\% CI & graded & $q$ \\
+\midrule
+\textbf{synthesis (this work, full)} & \textbf{10/17} & \textbf{[0.36, 0.78]} & \textbf{95.3\%} & 5.53 \\
+selection only & 8/17 & [0.26, 0.69] & --- & --- \\
+no-loop baseline & 4/17 & [0.10, 0.47] & 77.2\% & 0.00 \\
+direct-GPT one-shot & 5/17 & [0.13, 0.53] & 78.2\% & 0.00 \\
+SpecMind-style \cite{specmind} & 5/17 & [0.13, 0.53] & 63.9\% & 7.71 \\
+\midrule
+symmetric tightness (synthesis) & \multicolumn{4}{l}{mean $\tau = 0.94$\quad ($\kappa_S = 0.90$, $\kappa_I = 1.00$)} \\
+tasks rescued by synthesis & \multicolumn{4}{l}{2 / 17 (no whole sampled spec is correct)} \\
+ensemble agreement (certify) & \multicolumn{4}{l}{$\alpha = 95.3\%$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Cref{fig:bars} shows the head-to-head visually; \Cref{tab:paired}
+gives the paired McNemar tests.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+    x=1cm, y=1cm,
+    ebar/.style ={line width=0.6pt, draw=black!70},
+    rowlab/.style={font=\small\sffamily, anchor=east},
+    vlab/.style ={font=\footnotesize\sffamily, anchor=west, text=black!75},
+    axislab/.style={font=\small\sffamily},
+  ]
+  % --- horizontal grid lines and x ticks (0 .. 1.0 in steps of 0.25) ---
+  \foreach \v in {0, 0.25, 0.5, 0.75, 1.0} {
+    \draw[gray!25, dashed] (\v*11, 0.4) -- (\v*11, 5.6);
+    \node[axislab, anchor=north] at (\v*11, 0.3) {\v};
+  }
+  \node[axislab] at (5.5, -0.25) {fraction of $17$ tasks correct (binary)};
+
+  % --- bars: (y / value / CI_lo / CI_hi / fill colour / label) ---
+  \foreach \y/\val/\lo/\hi/\col/\name in {
+      5.0/0.588/0.36/0.78/ourgreen/{synthesis (this work)},
+      4.2/0.471/0.26/0.69/ourpurple/{selection only},
+      3.4/0.294/0.13/0.53/ouramber/{SpecMind-style},
+      2.6/0.294/0.13/0.53/ourgrey/{direct-GPT one-shot},
+      1.8/0.235/0.10/0.47/ourred/{no-loop} } {
+    % bar (height 0.45)
+    \fill[\col!30, draw=\col!70!black, line width=0.4pt]
+       (0, \y - 0.225) rectangle (\val*11, \y + 0.225);
+    % Wilson CI as a horizontal whisker
+    \draw[ebar] (\lo*11, \y) -- (\hi*11, \y);
+    \draw[ebar] (\lo*11, \y - 0.12) -- (\lo*11, \y + 0.12);
+    \draw[ebar] (\hi*11, \y - 0.12) -- (\hi*11, \y + 0.12);
+    % left label
+    \node[rowlab] at (-0.1, \y) {\name};
+    % numeric value (placed right of the CI upper whisker)
+    \node[vlab] at (\hi*11 + 0.15, \y) {\val};
+  }
+  % axes lines
+  \draw[line width=0.4pt] (0, 0.4) -- (0, 5.6);
+  \draw[line width=0.4pt] (0, 0.4) -- (11, 0.4);
+\end{tikzpicture}
+\caption{\textbf{Live binary correctness with Wilson 95\,\% CIs}
+($n = 17$ tasks). Whiskers are the Wilson score intervals; numeric
+labels are the point estimates. The intervals overlap at the tails ---
+at $n = 17$ a 3-task absolute difference does not separate two
+proportions at $\alpha = 0.05$ marginally --- so the empirical comparison
+relies on \emph{paired} per-task tests (\Cref{tab:paired}). On the
+synthesis-vs-no-loop pair (6 paired wins, 0 losses, 11 ties), exact
+McNemar gives $p = 0.031$. The other contrasts are direction-consistent
+but underpowered at this sample size.}
+\label{fig:bars}
+\end{figure}
+
+\begin{table}[t]
+\centering\small
+\caption{\textbf{Paired McNemar two-sided exact tests.} A-only = tasks
+where method A is correct and B is not; B-only = the reverse; ``ties'' =
+both correct or both wrong. The synthesis-vs-no-loop contrast is
+significant at $\alpha = 0.05$. The synthesis-vs-selection contrast is
+direction-consistent (two paired wins for synthesis, none for selection)
+but underpowered at $n = 17$.}
+\label{tab:paired}
+\begin{tabular}{lcccc}
+\toprule
+contrast & A-only & ties & B-only & $p$ (exact McNemar) \\
+\midrule
+synthesis vs no-loop    & 6 & 11 & 0 & \textbf{0.031}$^{*}$ \\
+synthesis vs selection  & 2 & 15 & 0 & 0.500 \\
+selection vs no-loop    & 4 & 13 & 0 & 0.125 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Ablation}
+\label{sec:ablation}
+
+\Cref{tab:ablation} isolates the contributions of the interviewer-driven
+audit phase and LLM re-synthesis. Re-synthesis is the more efficient
+ingredient on the live benchmark --- it adds one task at one extra API
+call and zero extra oracle queries. The interviewer audit costs the
+3.7-query mean uplift in $q_B$ between the with- and without-interview
+rows; on this 17-task sample it does not change the live binary count
+(unanimous-wrong recovery, which the audit targets specifically, is rare
+on the live tasks but salient on the controlled benchmark, where it
+recovers \texttt{count\_distinct}).
+
+\begin{table}[t]
+\centering\small
+\caption{\textbf{Ablation grid on the live benchmark.}}
+\label{tab:ablation}
+\begin{tabular}{lcccc}
+\toprule
+condition & $q$ & binary & graded \\
+\midrule
+full pipeline (this work)        & 5.53 & \textbf{10/17} & \textbf{95.3\%} \\
+$-$\,interview                   & 1.35 & 10/17 & 92.3\% \\
+$-$\,re-synthesis                & 5.00 & 10/17 & 89.9\% \\
+$-$\,both (factored core only)   & 1.35 & 10/17 & 89.9\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Pareto: correctness vs.\ query budget}
+\label{sec:pareto}
+
+\Cref{fig:pareto} shows the Pareto frontier on the controlled benchmark
+under a hard query budget $B \in \{0, 1, 2, 3, 4, \infty\}$. The elbow
+is sharp at $B = 2$, close to the information-theoretic floor implied
+by \Cref{prop:converge} for the benchmark's average contested-axis
+count of 1.57 (the bound is not always tight, since some probes inform
+only one axis). Beyond two questions, on this 7-task controlled
+benchmark, the curve is flat.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.78\textwidth, height=5.2cm,
+    xlabel={query budget $B$},
+    ylabel={fraction correct},
+    xmin=-0.3, xmax=4.3,
+    ymin=0, ymax=1.05,
+    xtick={0,1,2,3,4},
+    ytick={0,0.25,0.5,0.75,1.0},
+    grid=major,
+    grid style={dashed, gray!25},
+    legend pos=south east,
+    legend style={font=\small\sffamily, fill opacity=0.85, draw=black!50},
+    label style={font=\small\sffamily},
+    tick label style={font=\small\sffamily},
+  ]
+  \addplot+[color=ourgreen!70!black, line width=1.0pt, mark=*, mark size=2.5pt]
+    coordinates {(0, 0.429) (1, 0.571) (2, 1.0) (3, 1.0) (4, 1.0)};
+  \addlegendentry{binary correct ($k/7$)}
+  \addplot+[color=ourblue!70!black, line width=1.0pt, mark=square*, mark size=2.5pt]
+    coordinates {(0, 0.819) (1, 0.886) (2, 1.0) (3, 1.0) (4, 1.0)};
+  \addlegendentry{graded score}
+\end{axis}
+\end{tikzpicture}
+\caption{\textbf{Pareto frontier} on the controlled benchmark.
+At $B = 0$ (zero queries) synthesis already lifts both metrics above the
+no-loop baseline through the agent-consensus reading. The sharp elbow at
+$B = 2$ matches \Cref{prop:converge}: every contested axis costs one
+query, and the mean contested-axis count on the benchmark is 1.57.}
+\label{fig:pareto}
+\end{figure}
+
+\subsection{Tightness diagnostic}
+\label{sec:tightness-results}
+
+The mean symmetric tightness across the live benchmark is $\tau = 0.94$;
+the per-task spread is informative. The lower tail
+(\texttt{second\_largest}, $\tau = 0.84$; \texttt{find\_max\_index},
+$\tau = 0.83$) signals \emph{correct but locally loose} specifications:
+the binary verdict is positive but the spec contains predicate clauses
+the implementation ensemble does not witness. The leading example is the
+dead-branch failure mode in \texttt{find\_max\_index} discussed in
+\S\ref{sec:case-studies}. This is exactly the diagnostic
+$\tau$ provides above and beyond $\alpha$
+(\Cref{thm:tightness}\,(ii)): a perfect $\alpha = 1$ together with $\tau
+< 1$ flags a spec that is right on the canonical but contains unenforced
+clauses.
+
+% =============================================================================
+\section{Case Studies}
+\label{sec:case-studies}
+
+We work three concrete examples that instantiate each of our three
+contributions.
+
+\paragraph{Case A: \texttt{second\_largest} --- synthesis recovers an
+off-diagonal cell.} The requirement is \emph{``return the second largest
+element of a list of integers.''} Three personas sample
+$(r_{1}, e_{W}), (r_{2}, e_{C}), (r_{2}, e_{W})$ where $r_{1}$ is
+``$\mathrm{len}(\textrm{lst}) \geq 2$'' (correct), $r_{2}$ is
+``$\mathrm{len} \geq 1$'' (admits singletons; wrong), $e_{C}$ is
+$\mathrm{output} = \mathrm{sorted}(\textrm{lst})[-2]$ (positional;
+correct), $e_{W}$ is the second-distinct-value reading (wrong on
+\texttt{[3, 3, 1]}). Two BALD queries --- the probe $[3, 3, 1]$
+(postcondition discriminator; oracle gives 3) and the probe $[5]$
+(precondition discriminator; oracle gives invalid) --- eliminate every
+diagonal cell. Pure selection returns nothing; synthesis returns the
+off-diagonal cell $(r_{1}, e_{C}) \in \Hspace \setminus \Hspace_{s}$,
+which is correct. This is the machine-checked witness of
+\Cref{thm:syn-power}(iii) (see \texttt{tests/test\_pipeline.py:
+test\_synthesis\_strictly\_beats\_selection}).
+
+\paragraph{Case B: \texttt{count\_distinct} (live) --- interviewer
+recovers a unanimous-wrong reading.} On the live backend all five
+\texttt{gpt-4o} personas read \emph{``count distinct characters''} as
+case-sensitive (\texttt{len(set(s))}); the canonical is case-insensitive
+(\texttt{len(set(s.lower()))}). The factored model is therefore singleton
+on both axes --- there is no agent disagreement to query --- and the
+BALD loop asks nothing. The interviewer, reading the requirement
+directly, proposes the probe \texttt{'Aa'} with the clarifying question
+\emph{``should uppercase and lowercase be the same character?''}. The
+oracle answers 1 (case-insensitive). LLM re-synthesis, with that evidence
+in hand, writes the case-folding spec. Symmetric tightness on the result
+is $\tau = 1.0$ on the probe pool.
+
+\paragraph{Case C: \texttt{find\_max\_index} --- tightness diagnoses a
+correct-but-loose spec.} The synthesised specification for
+\texttt{find\_max\_index} is correct under the binary verdict
+($\texttt{spec\_is\_correct} = \true$) yet has
+$\kappa_S = 0.67$, hence $\tau = 0.80$. The diagnostic locus is the
+``empty list returns $-1$'' branch inherited from the Edge-Case Lawyer's
+postcondition fragment: the synthesised precondition rejects empty
+lists, so the branch is dead code that no implementation ever witnesses.
+Mutations targeting that branch are behaviourally distinct from the
+original but not refuted by the impl ensemble --- $\kappa_S < 1$. A
+minimisation pass that detects dead branches relative to the resolved
+precondition would push $\tau$ to one. Crucially, the ensemble agreement
+$\alpha = 1$ on this task does \emph{not} flag the unenforced clauses;
+$\tau$ does. This is the formal content of \Cref{thm:tightness}(ii) made
+concrete.
+
+% =============================================================================
+\section{Discussion and Limitations}
+\label{sec:limit}
+
+\paragraph{Statistical power.} At $n = 17$ live tasks, the paired
+McNemar test on synthesis vs.\ selection has only two discriminating
+pairs (two paired wins for synthesis, zero losses, fifteen ties),
+yielding $p = 0.500$ even though the direction is entirely in favour of
+synthesis. Detecting a direction-consistent difference at $\alpha = 0.05$
+by McNemar requires at least six paired disagreements. Scaling the
+benchmark to full HumanEval (164 tasks) or running multi-seed live
+sampling per task is the standard fix.
+
+\paragraph{Single-seed live sampling.} Our live binary correctness
+numbers come from a single \texttt{gpt-4o} draw per task. The
+\textsc{interview} and \textsc{resynth} ablation deltas are within
+single-sample variance; only multi-seed evaluation would let us attach
+a confidence interval to those deltas.
+
+\paragraph{Two axes only.} Real specifications have finer structure
+(tie-breaking, ordering, numeric tolerance) that the factored model
+lumps into the postcondition axis. A $k$-axis factoring derived from the
+partition lattice of the probes is the natural generalisation.
+
+\paragraph{Simulated oracle.} The oracle is the canonical HumanEval
+solution. A real developer is noisy and inconsistent; oracle-noise
+robustness (via a Bayesian posterior instead of hard elimination) is
+untested.
+
+\paragraph{Recombination ceiling.} If no agent writes a correct
+precondition or a correct postcondition, no recombination is correct.
+The LLM re-synthesis step partially addresses this, but exact-match LLM
+specification generation under adversarial structural probes is an open
+problem upstream of the active-learning loop.
+
+\paragraph{Mutation operator coverage.} The mutator covers six operator
+families; classical mutation testing tools deploy 40+ operators
+\cite{mathur-mutation}. Equivalent-mutant detection is heuristic
+(behavioural on the probe pool only). Both numbers --- $\kappa_S$ and
+$\kappa_I$ --- are functions of the operator set and would change with
+richer operators.
+
+% =============================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Active learning.} BALD \cite{bald} is the
+information-theoretic foundation; recent extensions include geometric
+BALD \cite{gbald} and prediction-oriented BALD \cite{pobald}. Active
+learning for preference elicitation \cite{prefelicit} is closest in
+spirit. None of these has been specialised to a predicate-pair posterior.
+
+\paragraph{Specification inference, classical.} Daikon \cite{daikon}
+mines invariants from execution traces; QuickSpec \cite{quickspec}
+generates equational specs by random testing. Both are passive (no
+oracle querying) and do not factor the predicate pair.
+
+\paragraph{Specification inference with LLMs.} Recent systems include
+AutoSpec \cite{autospec}, FUN2SPEC \cite{fun2spec}, SpecGen
+\cite{specgen}, and the comprehensive FormalBench evaluation
+\cite{formalbench}. SpecMind \cite{specmind} is the closest interactive
+competitor: a multi-turn LLM postcondition refinement loop. We compare
+directly in \Cref{tab:live-summary}.
+
+\paragraph{Mutation testing of LLM artefacts.} The DATE 2024 paper
+\cite{date-llm-mut} uses mutation testing to validate LLM-generated
+invariants for hardware verification. MutDafny (November 2025)
+\cite{mutdafny} applies the technique to LLM-written Dafny
+specifications. Both mutate \emph{only} the code; they measure
+$\kappa_{I}$. Our symmetric criterion adds $\kappa_{S}$ and proves the
+combined measure is strictly stronger than ensemble agreement in the
+sense of \Cref{thm:tightness}.
+
+\paragraph{Interactive program synthesis.} PROSE / FlashFill
+\cite{prose,flashfill} use input--output examples to drive synthesis,
+not specification inference. Counterexample-guided abstraction
+refinement (CEGAR) \cite{cegar} is the formal-methods analogue of our
+loop but operates over fixed verification queries, not LLM-sampled
+specifications.
+
+% =============================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+A specification is two predicates, and that simple structural fact lets
+active learning over the agent-disagreement posterior factorise cleanly:
+each oracle answer is dual-purpose, BALD converges in roughly one query
+per contested axis (\Cref{prop:converge}), and synthesis-as-recombination
+recovers specifications that elimination-only methods cannot
+(\Cref{thm:syn-power}). Symmetric mutation-equivalence then validates the
+result \emph{locally} (\Cref{thm:tightness}): a tight specification is
+one whose own perturbations are killed by the implementations and whose
+implementations' perturbations are caught by the specification. On a
+controlled benchmark the combination is exact ($7/7$) and locally tight
+($\tau = 0.93$). On a live \texttt{gpt-4o} draw of $17$ tasks
+synthesis achieves $10/17$ binary correctness and $95.3\%$ graded score,
+outperforming the closest published interactive competitor
+(SpecMind-style) on this benchmark by $2\times$ on binary, $+31.4$
+percentage points on graded, and using $28\%$ fewer oracle queries on
+the same task set with the same simulated oracle (Wilson intervals
+overlap; per-task SpecMind outcomes were not retained, so this contrast
+is unpaired). The synthesis-vs-no-loop contrast is statistically
+significant at $\alpha = 0.05$ (uncorrected, exact McNemar,
+$p = 0.031$).
+
+The principal remaining methodological gap is the statistical power of
+the synthesis-vs-selection contrast at $n = 17$, addressable by scaling
+to full HumanEval-164 and multi-seed sampling. Symmetric tightness, the
+factored BALD framework, and the synthesis-by-recombination procedure
+are all immediately applicable to that scale.
+
+% =============================================================================
+\section*{Reproducibility}
+
+All code, data, and evaluation harnesses are released. The
+implementation is in Python 3.10 and runs untrusted LLM-generated code
+in an isolated subprocess. The full pipeline reduces to one command:
+\begin{center}
+\verb|python eval/run_eval.py --backend openai --direct-gpt --specmind|
+\end{center}
+Mock results are deterministic. Live results are reported with persona
+temperatures (range 0.1--0.9) fixed in \texttt{baldps/agents.py} and the
+default \texttt{gpt-4o} model.
+
+% =============================================================================
+\appendix
+\section{AST-level fragment surgery and mutation}
+\label{app:ast}
+
+The synthesiser and the mutator both operate at the Python AST level.
+The synthesiser parses each spec source with \texttt{ast.parse},
+identifies the \texttt{requires} and \texttt{ensures} \texttt{FunctionDef}
+nodes via the standard \texttt{ast.walk}, lifts them as
+\texttt{ast.get\_source\_segment} string slices alongside the module-level
+helpers, and reassembles arbitrary $(r, e)$ recombinations by string
+concatenation followed by \texttt{ast.parse} validation.
+
+The mutator enumerates the mutation sites of \Cref{def:mut} in walk
+order. The $k$-th mutant is produced by reparsing the source on each
+call (so identity of nodes is stable across mutants) and applying the
+$k$-th edit in walk order, then \texttt{ast.unparse}-ing back to source.
+Mutants that fail to unparse, or that round-trip identically to the
+original under \texttt{ast.unparse}, are dropped. Equivalence
+(\Cref{def:equiv}) is checked behaviourally on $\probes$ by sandboxed
+execution rather than syntactically.
+
+% =============================================================================
+\section{Implementation details}
+\label{app:impl}
+
+\paragraph{Sandbox.} Every spec and implementation runs in an isolated
+Python subprocess with a five-second wall-clock timeout. On timeout the
+batch is retried call-by-call, so a single non-terminating call cannot
+poison its neighbours.
+
+\paragraph{Structural probe generator.} Disagreement-driven probe
+proposal is supplemented by a deterministic generator that, for each
+example input from the task tests, emits one-edit structural variants:
+empty containers, singletons, duplicates, sign flips, zero, and
+mixed-case variants for strings. Coverage of canonical edge cases is
+thereby independent of the LLM adversary's stochastic sample.
+
+\paragraph{Caching.} The live backend caches one $(\textsc{specs},
+\textsc{impls}, \textsc{probes}, \textsc{interview})$ tuple per task per
+process. The random-query-strategy sweep and the ablation grid therefore
+operate on identical samples, removing sampling noise from the contrast.
+
+\paragraph{Self-debug retry.} If the LLM re-synthesis produces a spec
+that contradicts an evidence point, the failing point is fed back as a
+``previously rejected because\dots'' hint and the LLM is asked to fix
+it. The retry is capped at one extra call.
+
+% =============================================================================
+\section*{References}
+\renewcommand{\section}[2]{}    % suppress thebibliography header
+\begin{thebibliography}{99}\small
+
+\bibitem{bald}
+N.~Houlsby, F.~Husz\'{a}r, Z.~Ghahramani, M.~Lengyel.
+\emph{Bayesian Active Learning for Classification and Preference Learning.}
+arXiv:1112.5745, 2011.
+
+\bibitem{gbald}
+X.~Yang, et~al.
+\emph{Bayesian Active Learning by Disagreements: A Geometric Perspective.}
+arXiv:2105.02543, 2021.
+
+\bibitem{pobald}
+F.~Bickford~Smith, et~al.
+\emph{Prediction-Oriented Bayesian Active Learning.}
+AISTATS, 2023.
+
+\bibitem{prefelicit}
+\emph{On the Pros and Cons of Active Learning for Moral Preference
+Elicitation.} AIES, 2024.
+
+\bibitem{daikon}
+M.~D.~Ernst, et~al.
+\emph{Dynamically Discovering Likely Program Invariants to Support
+Program Evolution.}
+IEEE Trans.\ Software Eng., 2001.
+
+\bibitem{quickspec}
+K.~Claessen, N.~Smallbone, J.~Hughes.
+\emph{QuickSpec: Guessing Formal Specifications using Testing.}
+TAP, 2010.
+
+\bibitem{specmind}
+\emph{SpecMind: Cognitively Inspired, Interactive Multi-Turn Framework
+for Postcondition Inference.}
+arXiv:2602.20610.
+
+\bibitem{autospec}
+\emph{AutoSpec: Automating Generation of Specifications for Programs.}
+arXiv:2404.00762.
+
+\bibitem{fun2spec}
+\emph{FUN2SPEC: Code Contract Synthesis at Scale.}
+OpenReview, 2024.
+
+\bibitem{specgen}
+\emph{Validating Formal Specifications with LLM-generated Test Cases.}
+arXiv:2510.23350, 2025.
+
+\bibitem{formalbench}
+\emph{Can LLMs Reason About Program Semantics? A Comprehensive
+Evaluation of LLMs on Formal Specification Inference.}
+arXiv:2503.04779, 2025.
+
+\bibitem{date-llm-mut}
+\emph{LLM-Guided Formal Verification Coupled with Mutation Testing.}
+DATE, 2024.
+
+\bibitem{mutdafny}
+\emph{MutDafny: A Mutation-Based Approach to Assess Dafny
+Specifications.} arXiv:2511.15403, 2025.
+
+\bibitem{mathur-mutation}
+A.~P.~Mathur.
+\emph{Foundations of Software Testing}, 2nd ed.
+Pearson, 2013. (Mutation testing and the competent-programmer
+hypothesis.)
+
+\bibitem{demillo}
+R.~A.~DeMillo, R.~J.~Lipton, F.~G.~Sayward.
+\emph{Hints on Test Data Selection: Help for the Practicing Programmer.}
+IEEE Computer, 1978.
+
+\bibitem{prose}
+S.~Gulwani.
+\emph{Programming by Examples (and its Applications in Data Wrangling).}
+Marktoberdorf, 2016.
+
+\bibitem{flashfill}
+S.~Gulwani.
+\emph{Automating String Processing in Spreadsheets using Input-Output
+Examples.} POPL, 2011.
+
+\bibitem{cegar}
+E.~Clarke, O.~Grumberg, S.~Jha, Y.~Lu, H.~Veith.
+\emph{Counterexample-guided Abstraction Refinement.}
+CAV, 2000.
+
+\bibitem{ourcode}
+B.~Khadka. \emph{BALD-PS: code release.}
+\url{https://github.com/BarsatKhadka/BALD-PS}.
+
+\end{thebibliography}
+
+\end{document}

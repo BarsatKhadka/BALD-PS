@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BALD-PS — specification elicitation demonstrator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#101114; --card:#171a1f; --card-2:#1d2128; --line:#2a2e36;
+    --text:#dde0e4; --dim:#969aa2; --faint:#666b74;
+    --accent:#e0a23c; --good:#74c98a; --bad:#e07d63; --blue:#7fb0cc; --purple:#a48cd0;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);font-family:'IBM Plex Sans',system-ui,sans-serif;
+    font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+  .mono{font-family:'IBM Plex Mono',monospace}
+  .wrap{max-width:960px;margin:0 auto;padding:0 28px}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  ::selection{background:var(--accent);color:var(--bg)}
+  code{font-family:'IBM Plex Mono',monospace;font-size:.86em;background:var(--card-2);
+    padding:1px 6px;border-radius:3px;color:var(--blue)}
+
+  .topbar{border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:50}
+  .topbar .wrap{display:flex;align-items:center;justify-content:space-between;height:54px}
+  .brand{font-weight:600;letter-spacing:.01em;display:flex;align-items:center;gap:9px;font-size:15px}
+  .brand .dot{width:7px;height:7px;border-radius:50%;background:var(--good)}
+  .topbar nav{display:flex;gap:24px;font-size:13px}
+  .topbar nav a{color:var(--dim)}
+  .topbar nav a:hover{color:var(--text);text-decoration:none}
+  @media(max-width:640px){.topbar nav{display:none}}
+
+  .intro{padding:56px 0 36px}
+  .kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);margin-bottom:18px}
+  h1{font-weight:600;font-size:clamp(28px,4.4vw,40px);line-height:1.2;letter-spacing:-.015em;margin-bottom:18px}
+  h1 .hl{color:var(--accent)}
+  .intro p{color:var(--dim);max-width:640px;margin-top:13px}
+  .intro p b{color:var(--text);font-weight:600}
+
+  section{padding:38px 0;border-top:1px solid var(--line)}
+  h2{font-weight:600;font-size:22px;letter-spacing:-.01em;margin-bottom:8px}
+  .lead{color:var(--dim);max-width:680px;margin-bottom:24px;font-size:14px}
+
+  /* the loop ribbon */
+  .pipe{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+  @media(max-width:760px){.pipe{grid-template-columns:1fr 1fr 1fr}}
+  @media(max-width:480px){.pipe{grid-template-columns:1fr 1fr}}
+  .stg{border:1px solid var(--line);border-radius:6px;padding:13px 14px;background:var(--card)}
+  .stg.hot{border-color:var(--accent)}
+  .stg .sn{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--accent);
+    border:1px solid var(--line);border-radius:4px;display:inline-block;padding:1px 7px;margin-bottom:8px}
+  .stg.hot .sn{border-color:var(--accent)}
+  .stg .st{font-weight:600;font-size:12.5px;margin-bottom:3px}
+  .stg .sd{font-size:11.5px;color:var(--dim);line-height:1.5}
+
+  /* console */
+  .console{border:1px solid var(--line);border-radius:8px;background:var(--card);overflow:hidden}
+  .console-bar{display:flex;align-items:center;gap:7px;padding:11px 16px;
+    background:var(--card-2);border-bottom:1px solid var(--line);
+    font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--faint)}
+  .console-bar .led{width:7px;height:7px;border-radius:50%}
+  .led.r{background:var(--bad)}.led.y{background:var(--accent)}.led.g{background:var(--good)}
+  .console-bar .spacer{flex:1}
+
+  .task-picker{display:flex;flex-wrap:wrap;gap:7px;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .task-btn{font-family:'IBM Plex Mono',monospace;font-size:12px;cursor:pointer;background:transparent;
+    color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:6px 11px;transition:all .15s}
+  .task-btn:hover{border-color:var(--accent);color:var(--text)}
+  .task-btn.active{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:600}
+  .task-btn.special{border-color:var(--purple);color:var(--purple)}
+  .task-btn.special.active{background:var(--purple);color:var(--bg);border-color:var(--purple)}
+
+  .console-body{padding:20px;display:grid;grid-template-columns:1fr 300px;gap:20px}
+  @media(max-width:820px){.console-body{grid-template-columns:1fr}}
+
+  .req-box{border-left:2px solid var(--accent);padding:3px 0 3px 14px;margin-bottom:18px}
+  .req-box .rl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+  .req-box .rt{font-size:17px;line-height:1.4;margin-top:4px;color:var(--text)}
+  .req-box .rsig{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--blue);margin-top:6px}
+
+  .panel-cap{font-size:11.5px;color:var(--faint);margin-bottom:10px}
+  .panel-cap b{color:var(--accent);font-weight:600}
+
+  /* axis meters */
+  .axes{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:14px}
+  .axis{border:1px solid var(--line);border-radius:5px;padding:10px 12px;background:var(--card-2);position:relative}
+  .axis .alabel{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);margin-bottom:5px}
+  .axis .acount{font-family:'IBM Plex Mono',monospace;font-size:20px;font-weight:600}
+  .axis.req .acount{color:var(--blue)}
+  .axis.ens .acount{color:var(--purple)}
+  .axis .anote{font-size:11px;color:var(--dim);margin-top:2px}
+  .axis.resolved{border-color:var(--good);background:rgba(116,201,138,.08)}
+  .axis.resolved .acount{color:var(--good)}
+
+  .specs-stack{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+  .spec{border:1px solid var(--line);border-radius:5px;background:var(--card-2);
+    padding:11px 14px;transition:border-color .35s ease,box-shadow .35s ease}
+  .spec .srow{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .spec .sid{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:11px;
+    color:var(--bg);background:var(--dim);padding:2px 6px;border-radius:3px}
+  .spec .sauthor{font-size:12px;color:var(--dim);font-weight:500}
+  .spec .tag{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.04em;
+    text-transform:uppercase;padding:1px 6px;border-radius:3px;color:var(--bg)}
+  .spec .tag.req{background:var(--blue)}
+  .spec .tag.ens{background:var(--purple)}
+  .spec .slabel{font-size:12.5px;color:var(--text);margin-top:6px;line-height:1.5}
+  .spec .toggle{font-family:'IBM Plex Mono',monospace;font-size:10.5px;cursor:pointer;
+    background:none;border:none;color:var(--faint);margin-top:7px;padding:0}
+  .spec .toggle:hover{color:var(--accent)}
+  .spec .ssrc{display:none;margin-top:9px;padding-top:9px;border-top:1px dashed var(--line);
+    font-family:'IBM Plex Mono',monospace;font-size:10.5px;white-space:pre;
+    overflow-x:auto;color:var(--dim);line-height:1.55}
+  .spec.show-src .ssrc{display:block}
+  .spec.req-contributor{border-color:var(--blue)}
+  .spec.ens-contributor{border-color:var(--purple)}
+  .spec.both-contributor{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+
+  .ctrl{display:flex;flex-direction:column;gap:12px}
+  .cpanel{border:1px solid var(--line);border-radius:6px;background:var(--card-2);padding:14px}
+  .cpanel h4{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);
+    font-weight:600;margin-bottom:10px}
+  .cpanel .hint{font-size:11px;color:var(--faint);margin-top:9px;line-height:1.5}
+  .kv{font-size:12.5px;margin:3px 0;display:flex;gap:8px}
+  .kv .k{color:var(--faint);width:76px;flex-shrink:0}
+  .kv .v{color:var(--text);word-break:break-word}
+  .kv .v.code{font-family:'IBM Plex Mono',monospace;color:var(--blue);font-size:12px}
+  .obadge{font-family:'IBM Plex Mono',monospace;display:inline-block;padding:2px 8px;
+    border-radius:3px;font-weight:600;font-size:11.5px;background:var(--good);color:var(--bg)}
+  .obadge.invalid{background:var(--bad)}
+
+  .bits{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:11px}
+  .bit{border:1px solid var(--line);border-radius:4px;padding:6px 9px;background:var(--bg)}
+  .bit .bl{font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint)}
+  .bit .bv{font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:600}
+  .bit.req .bv{color:var(--blue)}.bit.ens .bv{color:var(--purple)}
+
+  .stepwrap{display:flex;gap:7px;margin-top:13px}
+  .btn{font-family:'IBM Plex Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;
+    border:1px solid var(--accent);background:var(--accent);color:var(--bg);
+    padding:9px 12px;border-radius:5px;flex:1;transition:opacity .15s}
+  .btn:hover:not(:disabled){opacity:.86}
+  .btn:disabled{opacity:.34;cursor:not-allowed}
+  .btn.ghost{background:transparent;color:var(--dim);border-color:var(--line)}
+
+  .log{font-size:11.5px;line-height:1.6;color:var(--dim);max-height:170px;overflow-y:auto}
+  .log .entry{padding:6px 0;border-bottom:1px dashed var(--line)}
+  .log .entry:last-child{border:none}
+  .log .q{font-family:'IBM Plex Mono',monospace;color:var(--accent);font-weight:600}
+  .log .empty{color:var(--faint)}
+  .log::-webkit-scrollbar{width:5px}
+  .log::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+
+  .verdict{border:1px solid var(--accent);border-radius:6px;background:rgba(224,162,60,.06);padding:15px;display:none}
+  .verdict.show{display:block}
+  .verdict h4{color:var(--accent);margin-bottom:9px;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+  .verdict .vr{display:flex;justify-content:space-between;font-size:12px;padding:2px 0;gap:10px}
+  .verdict .vv{font-weight:600;text-align:right}
+  .verdict .vv.good{color:var(--good)}.verdict .vv.bad{color:var(--bad)}
+  .verdict .note{font-size:11.5px;color:var(--dim);margin-top:10px;border-top:1px dashed var(--line);padding-top:9px;line-height:1.55}
+  .verdict .synsrc{margin-top:11px;padding-top:9px;border-top:1px dashed var(--line);
+    font-family:'IBM Plex Mono',monospace;font-size:10.5px;white-space:pre;color:var(--dim);
+    line-height:1.5;max-height:170px;overflow:auto}
+
+  /* table */
+  .tbl-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;font-weight:500;font-size:11px;letter-spacing:.04em;
+    color:var(--faint);padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:9px 10px;border-bottom:1px solid rgba(42,46,54,.6);white-space:nowrap}
+  td.task{color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:12px}
+  .num{text-align:right;font-family:'IBM Plex Mono',monospace}
+  .yes{color:var(--good);font-weight:600}.no{color:var(--bad);font-weight:600}
+  tbody tr:hover{background:var(--card)}
+  .tfoot{font-size:13px;color:var(--dim);margin-top:14px;line-height:1.6}
+  .tfoot b{color:var(--text);font-weight:600}
+
+  footer{border-top:1px solid var(--line);padding:30px 0 60px;color:var(--faint);font-size:12.5px}
+  footer .cmd{font-family:'IBM Plex Mono',monospace;color:var(--dim);margin:4px 0;font-size:12px}
+  footer .cmd .c{color:var(--good)}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap">
+    <div class="brand"><span class="dot"></span>BALD&#8209;PS</div>
+    <nav>
+      <a href="#loop">The loop</a>
+      <a href="#demo">Demonstrator</a>
+      <a href="#results">Results</a>
+    </nav>
+  </div>
+</div>
+
+<div class="wrap">
+
+<div class="intro">
+  <div class="kicker">Specification elicitation by disagreement &amp; synthesis</div>
+  <h1>One ambiguous sentence. <span class="hl">Two questions.</span> One correct specification.</h1>
+  <p>“Return the index of the maximum element.” What about an empty list? Ties? Different agents fill those gaps differently, and the disagreement is <b>silent</b> until something breaks.</p>
+  <p>BALD&#8209;PS factors the disagreement into <b>two independent axes</b> — <span style="color:var(--blue)">the precondition</span> and <span style="color:var(--purple)">the postcondition</span> — and picks the one question whose answer most evenly splits both. When both axes are resolved it <b>synthesizes</b> the final spec by recombining the surviving precondition with the surviving postcondition: a specification no single agent need have written.</p>
+</div>
+
+<section id="loop">
+  <h2>The pipeline</h2>
+  <p class="lead">Six stages. The oracle (the developer) is only consulted in stage 5; everything else is automatic. The aim is convergence in one or two tie-breaker questions.</p>
+  <div class="pipe">
+    <div class="stg"><div class="sn">1</div><div class="st">Sample</div><div class="sd">N agent personalities each write a requires + ensures pair.</div></div>
+    <div class="stg"><div class="sn">2</div><div class="st">Factor</div><div class="sd">Group fragments into precondition classes × postcondition classes.</div></div>
+    <div class="stg hot"><div class="sn">3</div><div class="st">BALD select</div><div class="sd">Pick the probe whose answer most evenly splits both axes.</div></div>
+    <div class="stg hot"><div class="sn">4</div><div class="st">Ask oracle</div><div class="sd">One dual-purpose answer shrinks both axes. Loop until each is resolved.</div></div>
+    <div class="stg"><div class="sn">5</div><div class="st">Synthesize</div><div class="sd">Recombine the surviving precondition + postcondition into the final spec.</div></div>
+    <div class="stg"><div class="sn">6</div><div class="st">Certify</div><div class="sd">K independent implementations must agree on every hidden test.</div></div>
+  </div>
+</section>
+
+<section id="demo">
+  <h2>Run the loop</h2>
+  <p class="lead">Pick a task and step the oracle forward. The two axis meters show <span style="color:var(--blue)">precondition classes</span> and <span style="color:var(--purple)">postcondition classes</span> shrinking; each press is one tie-breaker question. <code style="color:var(--purple)">second_largest</code> is the decisive task — <b>no single agent's spec is correct</b>, so only synthesis recovers a working one.</p>
+
+  <div class="console">
+    <div class="console-bar">
+      <span class="led r"></span><span class="led y"></span><span class="led g"></span>
+      &nbsp;baldps · pipeline
+      <span class="spacer"></span>
+      <span>backend: mock · deterministic</span>
+    </div>
+    <div class="task-picker" id="taskPicker"></div>
+    <div class="console-body">
+      <div class="console-main">
+        <div class="req-box">
+          <div class="rl">The requirement — all the agents get this</div>
+          <div class="rt" id="reqText">—</div>
+          <div class="rsig" id="reqSig">—</div>
+        </div>
+
+        <div class="panel-cap">The factored model — <span style="color:var(--blue)">precondition</span> and <span style="color:var(--purple)">postcondition</span> classes shrink as the oracle answers</div>
+        <div class="axes">
+          <div class="axis req" id="axisReq">
+            <div class="alabel">precondition classes</div>
+            <div class="acount" id="reqCount">—</div>
+            <div class="anote" id="reqNote">which inputs are legal</div>
+          </div>
+          <div class="axis ens" id="axisEns">
+            <div class="alabel">postcondition classes</div>
+            <div class="acount" id="ensCount">—</div>
+            <div class="anote" id="ensNote">which outputs are correct</div>
+          </div>
+        </div>
+
+        <div class="panel-cap" style="margin-top:18px">The sampled specs — <span class="mono" style="color:var(--blue)">●</span> contributed the surviving precondition, <span class="mono" style="color:var(--purple)">●</span> contributed the surviving postcondition</div>
+        <div class="specs-stack" id="specsStack"></div>
+      </div>
+
+      <aside class="ctrl">
+        <div class="cpanel">
+          <h4>The next tie-breaker question</h4>
+          <div class="kv"><span class="k">on input</span><span class="v code" id="probeVal">— not asked yet —</span></div>
+          <div class="kv"><span class="k">true answer</span><span class="v" id="oracleVal">—</span></div>
+          <div class="bits">
+            <div class="bit req"><div class="bl">precondition info</div><div class="bv" id="reqBits">—</div></div>
+            <div class="bit ens"><div class="bl">postcondition info</div><div class="bv" id="ensBits">—</div></div>
+          </div>
+          <div class="hint">Each oracle answer is dual-purpose — its validity verdict shrinks the precondition axis, its true output shrinks the postcondition axis.</div>
+          <div class="stepwrap">
+            <button class="btn" id="stepBtn">Ask the oracle &rarr;</button>
+            <button class="btn ghost" id="resetBtn">Reset</button>
+          </div>
+        </div>
+
+        <div class="cpanel">
+          <h4>What each answer resolved</h4>
+          <div class="log" id="log"><div class="entry empty">No questions asked yet.</div></div>
+        </div>
+
+        <div class="verdict" id="verdictBox">
+          <h4>Certified result</h4>
+          <div class="vr"><span>questions asked</span><span class="vv" id="vQ"></span></div>
+          <div class="vr"><span>elimination would return</span><span class="vv" id="vSel"></span></div>
+          <div class="vr"><span>synthesis</span><span class="vv" id="vSyn"></span></div>
+          <div class="vr"><span>correct on hidden tests</span><span class="vv" id="vCorrect"></span></div>
+          <div class="vr"><span>ensemble agreement</span><span class="vv" id="vAgree"></span></div>
+          <div class="note" id="vNote"></div>
+          <div class="synsrc" id="vSrc"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section id="results">
+  <h2>Results — the controlled benchmark</h2>
+  <p class="lead">All 7 tasks, mock backend (deterministic, hand-authored). <b>Synthesis</b> recombines fragments; <b>selection</b> keeps a surviving whole spec; <b>no-loop</b> trusts one agent and asks nothing. The graded score is the fraction of consistency checks the spec passes.</p>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th>Task</th><th class="num">Axes</th><th class="num">Questions</th>
+        <th>No-loop</th><th>Selection</th><th>Synthesis</th><th>Recomb.</th><th class="num">Cert.</th>
+      </tr></thead>
+      <tbody id="evalRows"></tbody>
+    </table>
+  </div>
+  <div class="tfoot" id="evalFoot"></div>
+</section>
+
+<section id="findings">
+  <h2>Two findings, one open</h2>
+  <p class="lead">From the paper-style write-up in <a href="../RESEARCH.md">RESEARCH.md</a>.</p>
+  <div style="border:1px solid var(--line);border-left:3px solid var(--good);border-radius:6px;background:var(--card);padding:16px 18px;margin-bottom:11px">
+    <h3 style="font-size:14px;font-weight:600;margin-bottom:5px"><span style="font-family:'IBM Plex Mono',monospace;font-size:10px;padding:3px 8px;border-radius:11px;background:rgba(116,201,138,.16);color:var(--good);margin-right:9px">CORE</span>Synthesis &gt; selection &gt; no-loop</h3>
+    <p style="font-size:13px;color:var(--dim);line-height:1.6">On <code>second_largest</code>, no agent gets both the precondition and the postcondition right. <b>Selection returns nothing</b>; synthesis recombines S1's <code>requires</code> with S2's <code>ensures</code> into a correct spec. This is the algorithmic centrepiece — see the &ldquo;second_largest&rdquo; tab in the demonstrator.</p>
+  </div>
+  <div style="border:1px solid var(--line);border-left:3px solid var(--blue);border-radius:6px;background:var(--card);padding:16px 18px;margin-bottom:11px">
+    <h3 style="font-size:14px;font-weight:600;margin-bottom:5px"><span style="font-family:'IBM Plex Mono',monospace;font-size:10px;padding:3px 8px;border-radius:11px;background:rgba(127,176,204,.16);color:var(--blue);margin-right:9px">EXTENSION</span>Interviewer catches unanimous blind spots</h3>
+    <p style="font-size:13px;color:var(--dim);line-height:1.6">The disagreement loop is silent when every agent resolves an ambiguity the same wrong way. The live pipeline therefore adds an <b>LLM interviewer</b> that reads the requirement itself and asks the clarifying questions a careful engineer would — empty input? case? ties? — independent of any sampled spec. On the live <code>gpt-4o</code> backend this lifts spec correctness from 1/7 to 3/7 and the graded score to 82%.</p>
+  </div>
+  <div style="border:1px solid var(--line);border-left:3px solid var(--bad);border-radius:6px;background:var(--card);padding:16px 18px;margin-bottom:11px">
+    <h3 style="font-size:14px;font-weight:600;margin-bottom:5px"><span style="font-family:'IBM Plex Mono',monospace;font-size:10px;padding:3px 8px;border-radius:11px;background:rgba(224,125,99,.16);color:var(--bad);margin-right:9px">OPEN</span>Beyond recombination</h3>
+    <p style="font-size:13px;color:var(--dim);line-height:1.6">When no agent writes a correct fragment, recombination has nothing correct to assemble. The pipeline has an optional <b>LLM re-synthesis</b> step that <i>generates</i> a spec from every reading + every oracle answer, adopted only if evidence-consistent. It pushes beyond the sampled hypothesis space, but exact-match LLM specification generation is still an open problem.</p>
+  </div>
+</section>
+
+<footer>
+  Reproduce locally:
+  <div class="cmd"><span class="c">python</span> demo.py second_largest</div>
+  <div class="cmd"><span class="c">python</span> eval/run_eval.py</div>
+  <div style="margin-top:14px">BALD&#8209;PS — Bayesian Active Learning by Disagreement for specification elicitation.</div>
+</footer>
+
+</div>
+
+<script>
+const DATA = [{"id":"find_max_index","signature":"find_max_index(lst)","prompt":"Return the index of the maximum element in a list of integers.","specs":[{"id":"S1","label":"empty list returns -1; ties -> first occurrence","author":"Edge-Case Lawyer","source":"\ndef requires(lst):\n    return True\n\ndef ensures(lst, output):\n    if len(lst) == 0:\n        return output == -1\n    if not isinstance(output, int) or isinstance(output, bool):\n        return False\n    if not (0 <= output < len(lst)):\n        return False\n    mx = max(lst)\n    if lst[output] != mx:\n        return False\n    return all(lst[i] != mx for i in range(output))\n"},{"id":"S2","label":"non-empty required; ties -> first occurrence","author":"Literalist","source":"\ndef requires(lst):\n    return len(lst) > 0\n\ndef ensures(lst, output):\n    if not isinstance(output, int) or isinstance(output, bool):\n        return False\n    if not (0 <= output < len(lst)):\n        return False\n    mx = max(lst)\n    if lst[output] != mx:\n        return False\n    return all(lst[i] != mx for i in range(output))\n"},{"id":"S3","label":"non-empty required; ties -> last occurrence","author":"Happy-Path Pragmatist","source":"\ndef requires(lst):\n    return len(lst) > 0\n\ndef ensures(lst, output):\n    if not isinstance(output, int) or isinstance(output, bool):\n        return False\n    if not (0 <= output < len(lst)):\n        return False\n    mx = max(lst)\n    if lst[output] != mx:\n        return False\n    return all(lst[i] != mx for i in range(output + 1, len(lst)))\n"},{"id":"S4","label":"non-empty required; ties -> any occurrence accepted","author":"Generalist","source":"\ndef requires(lst):\n    return len(lst) > 0\n\ndef ensures(lst, output):\n    if not isinstance(output, int) or isinstance(output, bool):\n        return False\n    if not (0 <= output < len(lst)):\n        return False\n    return lst[output] == max(lst)\n"}],"history":[{"query":1,"probe_args":[[]],"req_bits":0.811,"ens_bits":0.811,"bits":1.623,"oracle":"invalid input","req_before":2,"req_after":1,"ens_before":4,"ens_after":3},{"query":2,"probe_args":[[3,1,3]],"req_bits":0.0,"ens_bits":1.5,"bits":1.5,"oracle":0,"req_before":1,"req_after":1,"ens_before":3,"ens_after":1}],"init_req":2,"init_ens":4,"axes":2,"queries":2,"converged":true,"syn":{"source":"def requires(lst):\n    return len(lst) > 0\n\ndef ensures(lst, output):\n    if len(lst) == 0:\n        return output == -1\n    if not isinstance(output, int) or isinstance(output, bool):\n        return False\n    if not (0 <= output < len(lst)):\n        return False\n    mx = max(lst)\n    if lst[output] != mx:\n        return False\n    return all(lst[i] != mx for i in range(output))\n","label":"synthesized: precondition from S2 (Literalist), postcondition from S1 (Edge-Case Lawyer)","requires_from":"S2","ensures_from":"S1","recombined":true,"note":"recombined two agents' fragments -- this exact reading was written by no single agent"},"selected":"S2","syn_ok":true,"syn_score":1.0,"noloop_score":0.9,"cert":{"agreement":1.0,"correct_fraction":1.0,"holes":[],"n_impls":3,"n_tests":6}},{"id":"longest","signature":"longest(strings)","prompt":"Return the longest string from a list of strings.","specs":[{"id":"S1","label":"empty -> None; ties -> last longest","author":"Happy-Path Pragmatist","source":"\ndef requires(strings):\n    return True\n\ndef ensures(strings, output):\n    if len(strings) == 0:\n        return output is None\n    if output not in strings:\n        return False\n    m = max(len(s) for s in strings)\n    if len(output) != m:\n        return False\n    for s in reversed(strings):\n        if len(s) == m:\n            return s == output\n    return False\n"},{"id":"S2","label":"non-empty required; ties -> first longest","author":"Defensive Engineer","source":"\ndef requires(strings):\n    return len(strings) > 0\n\ndef ensures(strings, output):\n    if output not in strings:\n        return False\n    m = max(len(s) for s in strings)\n    if len(output) != m:\n        return False\n    for s in strings:\n        if len(s) == m:\n            return s == output\n    return False\n"},{"id":"S3","label":"empty -> None; ties -> first longest","author":"Literalist","source":"\ndef requires(strings):\n    return True\n\ndef ensures(strings, output):\n    if len(strings) == 0:\n        return output is None\n    if output not in strings:\n        return False\n    m = max(len(s) for s in strings)\n    if len(output) != m:\n        return False\n    for s in strings:\n        if len(s) == m:\n            return s == output\n    return False\n"}],"history":[{"query":1,"probe_args":[[]],"req_bits":0.918,"ens_bits":0.918,"bits":1.837,"oracle":null,"req_before":2,"req_after":1,"ens_before":3,"ens_after":2},{"query":2,"probe_args":[["a","bb","cc"]],"req_bits":0.0,"ens_bits":1.0,"bits":1.0,"oracle":"bb","req_before":1,"req_after":1,"ens_before":2,"ens_after":1}],"init_req":2,"init_ens":3,"axes":2,"queries":2,"converged":true,"syn":{"source":"def requires(strings):\n    return True\n\ndef ensures(strings, output):\n    if len(strings) == 0:\n        return output is None\n    if output not in strings:\n        return False\n    m = max(len(s) for s in strings)\n    if len(output) != m:\n        return False\n    for s in strings:\n        if len(s) == m:\n            return s == output\n    return False\n","label":"synthesized: precondition from S1 (Happy-Path Pragmatist), postcondition from S3 (Literalist)","requires_from":"S1","ensures_from":"S3","recombined":true,"note":"recombined two agents' fragments -- this exact reading was written by no single agent"},"selected":"S3","syn_ok":true,"syn_score":1.0,"noloop_score":0.5,"cert":{"agreement":1.0,"correct_fraction":1.0,"holes":[],"n_impls":3,"n_tests":5}},{"id":"below_zero","signature":"below_zero(operations)","prompt":"You're given a list of deposit and withdrawal operations on a bank account that starts with zero balance. Detect if the balance goes below zero.","specs":[{"id":"S1","label":"checks only the final balance","author":"Happy-Path Pragmatist","source":"\ndef requires(operations):\n    return True\n\ndef ensures(operations, output):\n    if not isinstance(output, bool):\n        return False\n    return output == (sum(operations) < 0)\n"},{"id":"S2","label":"True if balance is ever strictly below zero","author":"Literalist","source":"\ndef requires(operations):\n    return True\n\ndef ensures(operations, output):\n    if not isinstance(output, bool):\n        return False\n    bal = 0\n    ever = False\n    for op in operations:\n        bal += op\n        if bal < 0:\n            ever = True\n    return output == ever\n"},{"id":"S3","label":"True if balance ever reaches zero or below","author":"Edge-Case Lawyer","source":"\ndef requires(operations):\n    return True\n\ndef ensures(operations, output):\n    if not isinstance(output, bool):\n        return False\n    bal = 0\n    ever = False\n    for op in operations:\n        bal += op\n        if bal <= 0:\n            ever = True\n    return output == ever\n"}],"history":[{"query":1,"probe_args":[[1,-2,5]],"req_bits":0.0,"ens_bits":0.918,"bits":0.918,"oracle":true,"req_before":1,"req_after":1,"ens_before":3,"ens_after":2},{"query":2,"probe_args":[[1,-1,2]],"req_bits":0.0,"ens_bits":1.0,"bits":1.0,"oracle":false,"req_before":1,"req_after":1,"ens_before":2,"ens_after":1}],"init_req":1,"init_ens":3,"axes":1,"queries":2,"converged":true,"syn":{"source":"def requires(operations):\n    return True\n\ndef ensures(operations, output):\n    if not isinstance(output, bool):\n        return False\n    bal = 0\n    ever = False\n    for op in operations:\n        bal += op\n        if bal < 0:\n            ever = True\n    return output == ever\n","label":"synthesized: precondition from S1 (Happy-Path Pragmatist), postcondition from S2 (Literalist)","requires_from":"S1","ensures_from":"S2","recombined":true,"note":"recombined two agents' fragments -- this exact reading was written by no single agent"},"selected":"S2","syn_ok":true,"syn_score":1.0,"noloop_score":0.778,"cert":{"agreement":1.0,"correct_fraction":1.0,"holes":[],"n_impls":3,"n_tests":6}},{"id":"sum_to_n","signature":"sum_to_n(n)","prompt":"Return the sum of all integers from 1 to n.","specs":[{"id":"S1","label":"n >= 0 legal; standard closed form","author":"Literalist","source":"\ndef requires(n):\n    return isinstance(n, int) and not isinstance(n, bool) and n >= 0\n\ndef ensures(n, output):\n    return output == n * (n + 1) // 2\n"},{"id":"S2","label":"requires n >= 1 (rejects zero)","author":"Defensive Engineer","source":"\ndef requires(n):\n    return isinstance(n, int) and not isinstance(n, bool) and n >= 1\n\ndef ensures(n, output):\n    return output == n * (n + 1) // 2\n"},{"id":"S3","label":"off-by-one: sums 1..n-1","author":"Happy-Path Pragmatist","source":"\ndef requires(n):\n    return isinstance(n, int) and not isinstance(n, bool) and n >= 0\n\ndef ensures(n, output):\n    return output == (n - 1) * n // 2\n"}],"history":[{"query":1,"probe_args":[5],"req_bits":0.0,"ens_bits":0.918,"bits":0.918,"oracle":15,"req_before":2,"req_after":2,"ens_before":2,"ens_after":1},{"query":2,"probe_args":[0],"req_bits":0.918,"ens_bits":0.0,"bits":0.918,"oracle":0,"req_before":2,"req_after":1,"ens_before":1,"ens_after":1}],"init_req":2,"init_ens":2,"axes":2,"queries":2,"converged":true,"syn":{"source":"def requires(n):\n    return isinstance(n, int) and not isinstance(n, bool) and n >= 0\n\ndef ensures(n, output):\n    return output == n * (n + 1) // 2\n","label":"synthesized: Literalist's reading, oracle-confirmed","requires_from":"S1","ensures_from":"S1","recombined":false,"note":"the resolved cell coincides with one agent's whole spec"},"selected":"S1","syn_ok":true,"syn_score":1.0,"noloop_score":1.0,"cert":{"agreement":1.0,"correct_fraction":1.0,"holes":[],"n_impls":3,"n_tests":5}},{"id":"truncate_number","signature":"truncate_number(number)","prompt":"Given a floating point number, return its decimal (fractional) part.","specs":[{"id":"S1","label":"fractional part via modulo (always in [0,1))","author":"Generalist","source":"\ndef requires(number):\n    return True\n\ndef ensures(number, output):\n    return abs(output - (number % 1.0)) < 1e-6\n"},{"id":"S2","label":"fractional part via truncation toward zero","author":"Happy-Path Pragmatist","source":"\ndef requires(number):\n    return True\n\ndef ensures(number, output):\n    return abs(output - (number - int(number))) < 1e-6\n"},{"id":"S3","label":"fractional part of the absolute value","author":"Edge-Case Lawyer","source":"\ndef requires(number):\n    return True\n\ndef ensures(number, output):\n    frac = abs(number) - int(abs(number))\n    return abs(output - frac) < 1e-6\n"}],"history":[{"query":1,"probe_args":[-2.3],"req_bits":0.0,"ens_bits":1.585,"bits":1.585,"oracle":0.7000000000000002,"req_before":1,"req_after":1,"ens_before":3,"ens_after":1}],"init_req":1,"init_ens":3,"axes":1,"queries":1,"converged":true,"syn":{"source":"def requires(number):\n    return True\n\ndef ensures(number, output):\n    return abs(output - (number % 1.0)) < 1e-6\n","label":"synthesized: Generalist's reading, oracle-confirmed","requires_from":"S1","ensures_from":"S1","recombined":false,"note":"the resolved cell coincides with one agent's whole spec"},"selected":"S1","syn_ok":true,"syn_score":1.0,"noloop_score":1.0,"cert":{"agreement":1.0,"correct_fraction":1.0,"holes":[],"n_impls":3,"n_tests":5}},{"id":"count_distinct","signature":"count_distinct(s)","prompt":"Count the number of distinct characters in a string.","specs":[{"id":"S1","label":"case-sensitive count of distinct characters","author":"Literalist","source":"\ndef requires(s):\n    return True\n\ndef ensures(s, output):\n    return output == len(set(s))\n"},{"id":"S2","label":"case-insensitive count of distinct characters","author":"Happy-Path Pragmatist","source":"\ndef requires(s):\n    return True\n\ndef ensures(s, output):\n    return output == len(set(s.lower()))\n"},{"id":"S3","label":"case-insensitive, letters only","author":"Edge-Case Lawyer","source":"\ndef requires(s):\n    return True\n\ndef ensures(s, output):\n    return output == len(set(c for c in s.lower() if c.isalpha()))\n"}],"history":[{"query":1,"probe_args":["a b"],"req_bits":0.0,"ens_bits":0.918,"bits":0.918,"oracle":3,"req_before":1,"req_after":1,"ens_before":3,"ens_after":2},{"query":2,"probe_args":["Aa"],"req_bits":0.0,"ens_bits":1.0,"bits":1.0,"oracle":1,"req_before":1,"req_after":1,"ens_before":2,"ens_after":1}],"init_req":1,"init_ens":3,"axes":1,"queries":2,"converged":true,"syn":{"source":"def requires(s):\n    return True\n\ndef ensures(s, output):\n    return output == len(set(s.lower()))\n","label":"synthesized: precondition from S1 (Literalist), postcondition from S2 (Happy-Path Pragmatist)","requires_from":"S1","ensures_from":"S2","recombined":true,"note":"recombined two agents' fragments -- this exact reading was written by no single agent"},"selected":"S2","syn_ok":true,"syn_score":1.0,"noloop_score":0.75,"cert":{"agreement":1.0,"correct_fraction":1.0,"holes":[],"n_impls":3,"n_tests":5}},{"id":"second_largest","signature":"second_largest(lst)","prompt":"Return the second largest element in a list of integers.","specs":[{"id":"S1","label":"needs >=2 elements; ties count as distinct values","author":"Edge-Case Lawyer","source":"\ndef requires(lst):\n    return isinstance(lst, list) and len(lst) >= 2\n\ndef ensures(lst, output):\n    if not isinstance(output, int) or isinstance(output, bool):\n        return False\n    distinct = sorted(set(lst))\n    if len(distinct) < 2:\n        return False\n    return output == distinct[-2]\n"},{"id":"S2","label":"any non-empty list; duplicates kept (positional order)","author":"Generalist","source":"\ndef requires(lst):\n    return isinstance(lst, list) and len(lst) >= 1\n\ndef ensures(lst, output):\n    if not isinstance(output, int) or isinstance(output, bool):\n        return False\n    if len(lst) < 2:\n        return False\n    return output == sorted(lst)[-2]\n"},{"id":"S3","label":"any non-empty list; ties count as distinct values","author":"Happy-Path Pragmatist","source":"\ndef requires(lst):\n    return isinstance(lst, list) and len(lst) >= 1\n\ndef ensures(lst, output):\n    if not isinstance(output, int) or isinstance(output, bool):\n        return False\n    distinct = sorted(set(lst))\n    if len(distinct) < 2:\n        return False\n    return output == distinct[-2]\n"}],"history":[{"query":1,"probe_args":[[3,3,1]],"req_bits":0.0,"ens_bits":0.918,"bits":0.918,"oracle":3,"req_before":2,"req_after":2,"ens_before":2,"ens_after":1},{"query":2,"probe_args":[[5]],"req_bits":0.918,"ens_bits":0.0,"bits":0.918,"oracle":"invalid input","req_before":2,"req_after":1,"ens_before":1,"ens_after":1}],"init_req":2,"init_ens":2,"axes":2,"queries":2,"converged":true,"syn":{"source":"def requires(lst):\n    return isinstance(lst, list) and len(lst) >= 2\n\ndef ensures(lst, output):\n    if not isinstance(output, int) or isinstance(output, bool):\n        return False\n    if len(lst) < 2:\n        return False\n    return output == sorted(lst)[-2]\n","label":"synthesized: precondition from S1 (Edge-Case Lawyer), postcondition from S2 (Generalist)","requires_from":"S1","ensures_from":"S2","recombined":true,"note":"recombined two agents' fragments -- this exact reading was written by no single agent"},"selected":null,"syn_ok":true,"syn_score":1.0,"noloop_score":0.5,"cert":{"agreement":1.0,"correct_fraction":1.0,"holes":[],"n_impls":3,"n_tests":6}}];
+const $ = s => document.querySelector(s);
+const RESCUE = "second_largest";
+
+function fmt(v){
+  if(v === null || v === undefined) return "None";
+  if(v === true) return "True"; if(v === false) return "False";
+  if(typeof v === "string") return JSON.stringify(v);
+  if(Array.isArray(v)) return "["+v.map(fmt).join(", ")+"]";
+  if(typeof v === "number" && !Number.isInteger(v)) return (+v.toFixed(6)).toString();
+  return String(v);
+}
+const probeStr = a => a.map(fmt).join(", ");
+const cleanLabel = l => l.replace(/^\[[^\]]*\]\s*/,"");
+
+let task = null, stepIdx = 0;
+
+const picker = $("#taskPicker");
+DATA.forEach((t,i)=>{
+  const b = document.createElement("button");
+  b.className = "task-btn"+(t.id===RESCUE?" special":"")+(i===0?" active":"");
+  b.textContent = t.id;
+  b.onclick = ()=>{ document.querySelectorAll(".task-btn").forEach(x=>x.classList.remove("active"));
+                    b.classList.add("active"); loadTask(t); };
+  picker.appendChild(b);
+});
+
+function loadTask(t){
+  task = t; stepIdx = 0;
+  $("#reqText").textContent = t.prompt;
+  $("#reqSig").textContent = "def "+t.signature+"   ·   "+t.specs.length+" agents · "+t.axes+" contested axis"+(t.axes===1?"":"es");
+  $("#reqNote").textContent = t.init_req>1
+    ? t.init_req+" rival readings of which inputs are legal" : "all agents agree on validity";
+  $("#ensNote").textContent = t.init_ens>1
+    ? t.init_ens+" rival readings of which output is correct" : "all agents agree on the output";
+  setAxes(t.init_req, t.init_ens, t.init_req, t.init_ens);
+
+  const stack = $("#specsStack");
+  stack.innerHTML = "";
+  t.specs.forEach(s=>{
+    const el = document.createElement("div");
+    el.className = "spec";
+    el.dataset.sid = s.id;
+    el.innerHTML = `
+      <div class="srow">
+        <span class="sid">${s.id}</span>
+        <span class="sauthor">${s.author}</span>
+      </div>
+      <div class="slabel">${cleanLabel(s.label)}</div>
+      <button class="toggle">▸ show the requires / ensures code</button>
+      <div class="ssrc">${s.source.trim().replace(/</g,"&lt;")}</div>`;
+    const tog = el.querySelector(".toggle");
+    tog.onclick = ()=>{ el.classList.toggle("show-src");
+      tog.textContent = el.classList.contains("show-src")?"▾ hide code":"▸ show the requires / ensures code"; };
+    stack.appendChild(el);
+  });
+
+  $("#probeVal").textContent = "— not asked yet —";
+  $("#oracleVal").textContent = "—";
+  $("#reqBits").textContent = "—"; $("#ensBits").textContent = "—";
+  $("#log").innerHTML = '<div class="entry empty">No questions asked yet.</div>';
+  $("#verdictBox").classList.remove("show");
+  const sb = $("#stepBtn");
+  sb.disabled = false;
+  sb.innerHTML = task.history.length ? "Ask the oracle &rarr;" : "No question needed — see result &rarr;";
+}
+
+function setAxes(rb, eb, ra, ea){
+  $("#reqCount").textContent = ra;
+  $("#ensCount").textContent = ea;
+  $("#axisReq").classList.toggle("resolved", ra<=1);
+  $("#axisEns").classList.toggle("resolved", ea<=1);
+}
+
+function step(){
+  if(!task) return;
+  if(stepIdx >= task.history.length){ finish(); return; }
+  const h = task.history[stepIdx]; stepIdx++;
+
+  $("#probeVal").textContent = probeStr(h.probe_args);
+  const invalid = h.oracle === "invalid input";
+  $("#oracleVal").innerHTML =
+    `<span class="obadge${invalid?" invalid":""}">${invalid?"INVALID INPUT":fmt(h.oracle)}</span>`;
+  $("#reqBits").textContent = (h.req_bits ?? 0).toFixed(2);
+  $("#ensBits").textContent = (h.ens_bits ?? 0).toFixed(2);
+  setAxes(h.req_before, h.ens_before, h.req_after, h.ens_after);
+
+  const log = $("#log");
+  if(log.querySelector(".empty")) log.innerHTML = "";
+  const reqArrow = h.req_before!==h.req_after ? `<span style="color:var(--blue)">precondition ${h.req_before}→${h.req_after}</span>` : "";
+  const ensArrow = h.ens_before!==h.ens_after ? `<span style="color:var(--purple)">postcondition ${h.ens_before}→${h.ens_after}</span>` : "";
+  const arrows = [reqArrow, ensArrow].filter(x=>x).join(" · ") || "no change";
+  const e = document.createElement("div");
+  e.className = "entry";
+  e.innerHTML =
+    `<span class="q">Q${h.query}</span> &mdash; on input `
+    + `<span class="mono" style="color:var(--blue)">${probeStr(h.probe_args).replace(/</g,"&lt;")}</span>, `
+    + `developer says ${invalid?'<span style="color:var(--bad)">invalid input</span>':'<b style="color:var(--good)">'+fmt(h.oracle)+'</b>'}.`
+    + `<br>&nbsp;&nbsp;Resolved: ${arrows}`;
+  log.appendChild(e);
+  log.scrollTop = log.scrollHeight;
+
+  if(stepIdx >= task.history.length) finish();
+}
+
+function finish(){
+  const sb = $("#stepBtn"); sb.disabled = true; sb.textContent = "Loop finished ✓";
+
+  const synth = task.syn;
+  // colour the contributing specs
+  document.querySelectorAll(".spec").forEach(el=>{
+    const sid = el.dataset.sid;
+    const isReq = sid===synth.requires_from, isEns = sid===synth.ensures_from;
+    if(isReq && isEns){ el.classList.add("both-contributor"); }
+    else if(isReq){ el.classList.add("req-contributor"); el.querySelector(".srow").insertAdjacentHTML("beforeend",'<span class="tag req">requires</span>'); }
+    else if(isEns){ el.classList.add("ens-contributor"); el.querySelector(".srow").insertAdjacentHTML("beforeend",'<span class="tag ens">ensures</span>'); }
+  });
+
+  $("#vQ").textContent = task.queries===0 ? "none — no question split them"
+    : task.queries + (task.queries===1?" question":" questions");
+  const selEl = $("#vSel");
+  if(task.selected){
+    selEl.textContent = task.selected; selEl.className = "vv";
+  } else {
+    selEl.textContent = "nothing"; selEl.className = "vv bad";
+  }
+  const synLabel = synth.recombined
+    ? `${synth.requires_from}.requires + ${synth.ensures_from}.ensures (recombined)`
+    : `${synth.requires_from} (consensus)`;
+  $("#vSyn").textContent = synLabel;
+
+  const c = task.cert;
+  const cc = $("#vCorrect");
+  cc.textContent = task.syn_ok ? "yes (100%)" : Math.round((task.syn_score||0)*100)+"%";
+  cc.className = "vv "+(task.syn_ok?"good":"bad");
+  $("#vAgree").textContent = Math.round((c?.agreement||0)*100)+"% of "+(c?.n_impls||0)+" impls";
+
+  const note = $("#vNote");
+  if(task.id===RESCUE){
+    note.innerHTML = '<b style="color:var(--accent)">The decisive case.</b> No single agent’s spec is correct — selection returns nothing. Only synthesis recovers a correct spec by mixing fragments from two different agents.';
+  } else if(synth.recombined){
+    note.textContent = "The synthesized spec recombines two agents' fragments — this exact reading was written by no single agent.";
+  } else {
+    note.textContent = "The consensus reading coincides with one agent's whole spec, oracle-confirmed.";
+  }
+  $("#vSrc").textContent = synth.source.trim();
+  $("#verdictBox").classList.add("show");
+}
+
+$("#stepBtn").onclick = step;
+$("#resetBtn").onclick = ()=>loadTask(task);
+
+/* results table */
+const rows = $("#evalRows");
+let nSyn=0, nSel=0, nNoLoop=0, totalQ=0;
+DATA.forEach(t=>{
+  const cert = t.cert || {};
+  const synOk = !!t.syn_ok;
+  if(synOk) nSyn++;
+  if(t.selected) nSel++;
+  if((t.noloop_score||0) > 0.999) nNoLoop++;
+  totalQ += t.queries;
+  const tr = document.createElement("tr");
+  const synCell = synOk ? '<span class="yes">yes</span>' : '<span class="no">'+Math.round((t.syn_score||0)*100)+'%</span>';
+  const selCell = t.selected ? '<span class="yes">'+t.selected+'</span>' : '<span class="no">—</span>';
+  const nlCell = (t.noloop_score||0) > 0.999 ? '<span class="yes">yes</span>' : '<span class="no">'+Math.round((t.noloop_score||0)*100)+'%</span>';
+  tr.innerHTML =
+    `<td class="task">${t.id}</td>`
+    + `<td class="num">${t.axes}</td>`
+    + `<td class="num">${t.queries}</td>`
+    + `<td>${nlCell}</td>`
+    + `<td>${selCell}</td>`
+    + `<td>${synCell}</td>`
+    + `<td>${t.syn.recombined ? '<span style="color:var(--accent)">yes</span>' : '<span style="color:var(--faint)">no</span>'}</td>`
+    + `<td class="num">${Math.round((cert.agreement||0)*100)}%</td>`;
+  rows.appendChild(tr);
+});
+$("#evalFoot").innerHTML =
+  `<b>${nSyn}/${DATA.length}</b> synthesis · <b>${nSel}/${DATA.length}</b> selection · <b>${nNoLoop}/${DATA.length}</b> no-loop · `
+  + `<b>${(totalQ/DATA.length).toFixed(2)}</b> oracle questions per task on average. `
+  + `Every task certifies at 100% on the ensemble — the spec is tight enough that implementation choice no longer matters.`;
+
+loadTask(DATA[0]);
+</script>
+</body>
+</html>
